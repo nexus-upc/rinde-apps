@@ -1,0 +1,106 @@
+// Ingreso del lienzo: formulario de 360 a la izquierda, separador "o" y otras formas de entrar.
+.sign-in {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.sign-in__message {
+  width: min(784px, 100%);
+  box-sizing: border-box;
+  margin: 24px 0 0;
+}
+
+.sign-in__body {
+  display: flex;
+  align-items: stretch;
+  gap: 40px;
+  margin-top: 40px;
+}
+
+.sign-in__form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 360px;
+}
+
+.sign-in__submit {
+  margin-top: 4px;
+}
+
+.sign-in__or {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 24px;
+  padding-top: 24px;
+
+  > span:not(.sign-in__or-text) {
+    flex: 1 1 auto;
+    width: 1px;
+    background: var(--arc-border);
+  }
+}
+
+.sign-in__or-text {
+  color: var(--arc-subtle);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.sign-in__alternatives {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 360px;
+  padding-top: 24px;
+}
+
+.sign-in__help {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  margin-top: 40px;
+  color: var(--arc-ink);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--arc-accent);
+  }
+}
+
+// En pantallas angostas las dos columnas se apilan y el separador pasa a horizontal.
+@media (max-width: 860px) {
+  .sign-in__body {
+    flex-direction: column;
+    gap: 24px;
+    width: min(360px, 100%);
+    margin-top: 32px;
+  }
+
+  .sign-in__form,
+  .sign-in__alternatives {
+    width: 100%;
+    padding-top: 0;
+  }
+
+  .sign-in__or {
+    flex-direction: row;
+    width: 100%;
+    padding-top: 0;
+
+    > span:not(.sign-in__or-text) {
+      width: auto;
+      height: 1px;
+    }
+  }
+
+  .sign-in__help {
+    margin-top: 24px;
+  }
+}

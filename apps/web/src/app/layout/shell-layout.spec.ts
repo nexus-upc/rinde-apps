@@ -65,12 +65,13 @@ describe('ShellLayout', () => {
     for (const path of ['/fleet', '/drivers', '/settlements', '/incidents', '/notifications']) {
       expect(link(path), path).not.toBeNull();
     }
-    expect(link('/fleet')?.textContent).toContain('Flota');
+    expect(link('/fleet')?.textContent).toContain('Vehículos');
+    expect(root().textContent).toContain('Por revisar');
 
     session.set({ scope: 'TENANT', email: PROFILE.email, role: 'OPERATIONS_MANAGER' });
     fixture.detectChanges();
 
-    expect(root().textContent).toContain('Operación');
+    expect(root().textContent).toContain('Por cerrar');
     expect(link('/incidents')).not.toBeNull();
     expect(link('/notifications')).not.toBeNull();
     expect(link('/users')).toBeNull();
@@ -80,7 +81,7 @@ describe('ShellLayout', () => {
     session.set({ scope: 'TENANT', email: PROFILE.email, role: 'DRIVER' });
     fixture.detectChanges();
 
-    expect(root().textContent).not.toContain('Operación');
+    expect(root().textContent).not.toContain('Por revisar');
     expect(link('/fleet')).toBeNull();
     expect(link('/notifications')).toBeNull();
     expect(link('/trips')).not.toBeNull();
@@ -105,7 +106,7 @@ describe('ShellLayout', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const dialog = root().querySelector('dialog');
+    const dialog = root().querySelector('app-account-settings dialog');
     expect(dialog?.textContent).toContain('20123456789');
     expect(dialog?.textContent).toContain('Activa');
     expect(dialog?.textContent).toContain('Editar perfil');
