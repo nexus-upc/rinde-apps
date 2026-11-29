@@ -1,8 +1,4 @@
-import {
-  ExpenseDriverLookup,
-  ExpensePage,
-  ExpenseTripLookup,
-} from '../models/expense.models';
+import { ExpenseDriverLookup, ExpensePage, ExpenseTripLookup } from '../models/expense.models';
 
 export const EXPENSE_TRIPS_FIXTURE: readonly ExpenseTripLookup[] = [
   {

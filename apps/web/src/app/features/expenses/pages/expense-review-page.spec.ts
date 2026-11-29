@@ -253,12 +253,10 @@ describe('ExpenseReviewPage', () => {
     fixture.detectChanges();
     flushInitialLoad(EXPENSE_PAGE_FIXTURE);
 
-    http
-      .expectOne(EVIDENCE_URL)
-      .flush(new Blob(['{}'], { type: 'application/problem+json' }), {
-        status: 404,
-        statusText: 'Not Found',
-      });
+    http.expectOne(EVIDENCE_URL).flush(new Blob(['{}'], { type: 'application/problem+json' }), {
+      status: 404,
+      statusText: 'Not Found',
+    });
     fixture.detectChanges();
 
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(

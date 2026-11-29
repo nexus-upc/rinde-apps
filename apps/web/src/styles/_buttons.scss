@@ -106,6 +106,20 @@
   }
 }
 
+.ui-button--white {
+  padding: 0 16px;
+  background: #ffffff;
+  color: var(--btn-text);
+
+  &:active:not(:disabled) {
+    background: var(--btn-surface-pressed);
+  }
+
+  &:disabled:not(.is-loading) {
+    color: var(--btn-disabled-text);
+  }
+}
+
 .ui-button--ghost {
   padding: 0 16px;
   background: transparent;
@@ -128,6 +142,10 @@
 
   .ui-button--secondary:hover:not(:disabled) {
     background: var(--btn-surface-hover);
+  }
+
+  .ui-button--white:hover:not(:disabled) {
+    background: #fafaf9;
   }
 
   .ui-button--ghost:hover:not(:disabled) {

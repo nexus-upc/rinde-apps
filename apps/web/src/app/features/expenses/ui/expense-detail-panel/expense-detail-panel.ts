@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  effect,
-  input,
-  output,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, input, output, signal } from '@angular/core';
 import { formatDateTime, formatPen } from '@shared/formatters/formatters';
 import { StatusBadge, StatusBadgeTone } from '@shared/ui/status-badge/status-badge';
 import { UiButton } from '@shared/ui/ui-button/ui-button';
