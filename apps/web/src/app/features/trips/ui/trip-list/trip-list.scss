@@ -1,52 +1,132 @@
-.trip-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+// Filas del lienzo: misma cuadrícula para el encabezado y cada viaje, sobre gris piedra.
+:host {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  min-height: 0;
 }
 
-.trip-list__row {
+.trip-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.trip-list__cols {
   display: grid;
-  grid-template-columns: 7rem 1fr 10rem 8rem;
+  grid-template-columns: 112px minmax(0, 1.5fr) minmax(0, 1.1fr) 88px 72px minmax(112px, 1fr);
   align-items: center;
   gap: 16px;
-  width: 100%;
-  padding: 12px 16px;
-  background: var(--arc-surface);
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  text-align: left;
-  font: inherit;
-  color: inherit;
+  padding: 0 16px;
+}
 
-  &:hover {
-    background: var(--arc-surface-hover, color-mix(in srgb, var(--arc-surface) 90%, currentColor));
+.trip-list__head {
+  height: 24px;
+  color: var(--arc-subtle);
+  font-size: 12px;
+}
+
+.trip-list__rows {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+  // Se desplaza con la rueda o el tacto, sin mostrar la barra.
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
   }
 }
 
-.trip-list__code {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  font-size: 13px;
+.trip-list__row {
+  flex: 0 0 56px;
+  border-radius: 16px;
+  background: var(--arc-surface);
+  color: var(--arc-ink);
+  font-size: 14px;
+  text-decoration: none;
+  transition: background-color var(--arc-dur-fast) ease;
+
+  &:hover {
+    background: #ecebea;
+  }
 }
 
-.trip-list__route {
+.trip-list__num {
+  font-variant-numeric: tabular-nums;
+}
+
+.trip-list__strong {
+  font-weight: 500;
+}
+
+.trip-list__one,
+.trip-list__status {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.trip-list__date {
+.trip-list__muted {
   color: var(--arc-muted);
   font-size: 13px;
-  font-variant-numeric: tabular-nums;
+}
+
+.trip-list__soft {
+  color: var(--arc-subtle);
 }
 
 .trip-list__status {
-  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   color: var(--arc-muted);
-  text-align: right;
+  font-size: 13px;
+
+  > span {
+    flex: none;
+    box-sizing: border-box;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--arc-subtle);
+  }
+
+  &[data-status='IN_ROUTE'] {
+    color: var(--arc-success);
+
+    > span {
+      background: var(--arc-success);
+    }
+  }
+
+  &[data-status='SCHEDULED'],
+  &[data-status='ASSIGNED'] {
+    color: var(--arc-subtle);
+
+    > span {
+      border: 1.5px solid var(--arc-subtle);
+      background: transparent;
+    }
+  }
+
+  &[data-status='ASSIGNED'] > span {
+    border-color: var(--arc-ink);
+  }
+}
+
+// Por debajo de 1080 px se ocultan vehículo y salida; el resto se mantiene en una fila.
+@media (max-width: 1080px) {
+  .trip-list__cols {
+    grid-template-columns: 96px minmax(0, 1.4fr) minmax(0, 1fr) minmax(112px, 1fr);
+
+    > :nth-child(4),
+    > :nth-child(5) {
+      display: none;
+    }
+  }
 }
