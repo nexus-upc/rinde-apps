@@ -49,9 +49,9 @@
     />
   }
 
-  <div class="fleet__nav" role="tablist" aria-label="Secciones de flota">
+  <div class="fleet__nav segmented" role="tablist" aria-label="Secciones de flota">
     <button
-      class="nav-tab"
+      class="segmented__item"
       role="tab"
       type="button"
       [class.nav-tab--active]="store.activeTab() === 'vehicles'"
@@ -62,7 +62,7 @@
     </button>
 
     <button
-      class="nav-tab"
+      class="segmented__item"
       role="tab"
       type="button"
       [class.nav-tab--active]="store.activeTab() === 'alerts'"
@@ -71,7 +71,7 @@
     >
       Alertas de Mantenimiento
       @if (store.alertsCount() > 0) {
-        <span class="nav-tab__badge">{{ store.alertsCount() }}</span>
+        <span class="segmented__count">{{ store.alertsCount() }}</span>
       }
     </button>
   </div>

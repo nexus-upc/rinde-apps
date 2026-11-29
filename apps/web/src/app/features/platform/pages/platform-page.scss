@@ -25,23 +25,6 @@
   color: var(--arc-muted);
   max-width: 75ch;
 }
-.platform-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.platform-tabs button {
-  min-height: 44px;
-  border: 0;
-  background: var(--arc-surface);
-  border-radius: var(--arc-radius-pill);
-  padding: 0 16px;
-  color: var(--arc-muted);
-}
-.platform-tabs button[aria-pressed='true'] {
-  background: var(--btn-ink);
-  color: var(--btn-on-ink);
-}
 .platform-overview {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

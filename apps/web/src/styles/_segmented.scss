@@ -1,0 +1,60 @@
+// Control segmentado del lienzo: píldora gris con las opciones de 32 px; la elegida lleva el
+// indicador blanco. Sirve para pestañas (aria-selected) y filtros (aria-pressed o aria-checked).
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: 20px;
+  background: var(--arc-surface);
+}
+
+.segmented__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--arc-muted);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--arc-dur-fast) ease,
+    color var(--arc-dur-fast) ease,
+    box-shadow var(--arc-dur-fast) ease;
+
+  &:hover:not(:disabled) {
+    color: var(--arc-ink);
+  }
+
+  &[aria-selected='true'],
+  &[aria-pressed='true'],
+  &[aria-checked='true'] {
+    background: #ffffff;
+    color: var(--arc-ink);
+    font-weight: 500;
+    box-shadow: 0 1px 2px color-mix(in srgb, #1c1917 12%, transparent);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+.segmented__count {
+  color: var(--arc-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (pointer: coarse) {
+  .segmented__item {
+    min-height: 44px;
+  }
+}
