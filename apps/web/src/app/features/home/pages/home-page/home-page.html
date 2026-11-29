@@ -1,10 +1,10 @@
-<div class="home arc-entrance-stage">
-  <header class="home__head">
-    <div class="home__title">
-      <h1>{{ greeting }}</h1>
+<div class="panel arc-entrance-stage">
+  <header class="panel__head">
+    <div class="panel__title">
+      <h1>Panel</h1>
       <span>{{ todayLabel }}</span>
     </div>
-    <a class="home__action arc-tap" routerLink="/trips">
+    <a class="panel__action arc-tap" routerLink="/trips">
       <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 5v14M5 12h14" />
       </svg>
@@ -14,9 +14,9 @@
 
   @switch (store.state()) {
     @case ('loading') {
-      <div class="home__loading" role="status">
-        <span class="home__skeleton home__skeleton--hero"></span>
-        <span class="home__skeleton"></span>
+      <div class="panel__grid" role="status">
+        <span class="panel__skeleton panel__skeleton--map"></span>
+        <span class="panel__skeleton"></span>
         <span class="visually-hidden">Cargando el inicio</span>
       </div>
     }
@@ -26,7 +26,7 @@
         [message]="store.error()"
         actionLabel="Reintentar"
         [error]="true"
-        (action)="store.load()"
+        (action)="store.refresh()"
       >
         <svg width="24" height="24" viewBox="0 0 24 24">
           <path d="M12 4 2.5 20h19zM12 10v4M12 17v.01" />
@@ -34,184 +34,113 @@
       </app-state-panel>
     }
     @default {
-      <section class="home__hero" aria-labelledby="home-route">
-        <div class="home__hero-main">
-          <span class="home__live"><span aria-hidden="true"></span>En ruta ahora</span>
-          <h2 id="home-route">{{ inRouteLabel() }}</h2>
-          <p>{{ assignmentLabel() }}</p>
-        </div>
-        <span class="home__hero-rule" aria-hidden="true"></span>
-        <div class="home__hero-next">
-          <span>Próxima salida</span>
-          @if (store.nextDeparture(); as next) {
-            <strong>{{ route(next) }}, {{ day(next) }}</strong>
-            <a class="arc-tap" routerLink="/trips">Ver en Viajes</a>
-          } @else {
-            <strong>Sin salidas programadas</strong>
-            <a class="arc-tap" routerLink="/trips">Programar viaje</a>
-          }
-        </div>
-      </section>
+      <div class="panel__grid">
+        <section class="panel__map" aria-label="Mapa de viajes en ruta">
+          <app-home-map
+            [trucks]="trucks()"
+            [selected]="selected()?.tripId ?? null"
+            (pick)="selectedTripId.set($event)"
+          />
 
-      <section class="home__metrics" aria-labelledby="home-metrics">
-        <div class="home__section-head">
-          <h2 id="home-metrics">Métricas del período</h2>
-          <div class="home__period">
-            <label class="home__date-label">
-              <span>Desde</span>
-              <input
-                type="date"
-                class="home__date-input"
-                [value]="store.periodFrom()"
-                (change)="onFromChange($event)"
-              />
-            </label>
-            <label class="home__date-label">
-              <span>Hasta</span>
-              <input
-                type="date"
-                class="home__date-input"
-                [value]="store.periodTo()"
-                (change)="onToChange($event)"
-              />
-            </label>
-          </div>
-        </div>
-        @switch (store.metricsState()) {
-          @case ('loading') {
-            <div class="home__metrics-loading" role="status">
-              <span class="home__skeleton"></span>
-              <span class="visually-hidden">Cargando métricas</span>
-            </div>
-          }
-          @case ('ready') {
-            @if (store.metrics(); as m) {
-              <div class="home__kpi-grid">
-                <div class="home__kpi-card home__kpi-card--wide">
-                  <span class="home__kpi-label">Viajes del período <span class="home__kpi-total">{{ m.totalTrips }} en total</span></span>
-                  <dl class="home__kpi-trips">
-                    <div>
-                      <dd>{{ m.scheduledTrips }}</dd>
-                      <dt>Programados</dt>
-                    </div>
-                    <div>
-                      <dd>{{ m.assignedTrips }}</dd>
-                      <dt>Asignados</dt>
-                    </div>
-                    <div>
-                      <dd>{{ m.inRouteTrips }}</dd>
-                      <dt>En ruta</dt>
-                    </div>
-                    <div>
-                      <dd>{{ m.finishedTrips }}</dd>
-                      <dt>Finalizados</dt>
-                    </div>
-                    <div>
-                      <dd>{{ m.settledTrips }}</dd>
-                      <dt>Liquidados</dt>
-                    </div>
-                  </dl>
-                </div>
-                <a class="home__kpi-card home__kpi-card--link" routerLink="/expenses">
-                  <span class="home__kpi-label">Gastos aprobados</span>
-                  <strong class="home__kpi-value">{{ m.approvedExpenses }}</strong>
-                  @for (entry of expenseTotals(m); track entry.currency) {
-                    <span class="home__kpi-hint">{{ entry.currency }} {{ entry.total | number:'1.2-2' }}</span>
-                  }
-                </a>
-                <div class="home__kpi-card">
-                  <span class="home__kpi-label">Liquidaciones pendientes</span>
-                  <strong class="home__kpi-value">{{ m.pendingSettlements }}</strong>
-                </div>
-                <div class="home__kpi-card" [class.is-partial]="m.incidents.source === 'UNAVAILABLE'">
-                  <span class="home__kpi-label">Incidentes abiertos</span>
-                  <strong class="home__kpi-value">{{ m.incidents.openCount ?? '—' }}</strong>
-                  @if (m.incidents.source === 'UNAVAILABLE') {
-                    <span class="home__kpi-hint">Servicio no disponible</span>
-                  }
-                </div>
-              </div>
+          <div class="panel__chip">
+            <strong>En ruta</strong>
+            <span class="panel__num">{{ inRouteCount() }}</span>
+            @if (store.notShared().length) {
+              <span class="panel__warn">
+                <span aria-hidden="true"></span>{{ notSharedLabel() }}
+              </span>
             }
-          }
-        }
-      </section>
-
-      <div class="home__grid">
-        <section class="home__agenda" aria-labelledby="home-agenda">
-          <div class="home__section-head">
-            <h2 id="home-agenda">
-              {{ store.agendaIsToday() ? 'Viajes de hoy' : 'Próximas salidas' }}
-              <span>{{ countLabel(store.agenda().length) }}</span>
-            </h2>
-            <a routerLink="/trips">Ver en Viajes</a>
+            @if (store.locations() === null) {
+              <span class="panel__warn">
+                <span aria-hidden="true"></span>Ubicaciones no disponibles
+              </span>
+            }
           </div>
-          @for (trip of store.agenda(); track trip.id) {
-            <a class="home__row" [routerLink]="['/trips', trip.id]">
-              <span class="home__mono">{{ day(trip) }}</span>
-              <span class="home__route">
-                <span>{{ route(trip) }}</span>
-                <span class="home__mono home__code">{{ trip.code }}</span>
-              </span>
-              <span class="home__unit" [class.is-missing]="!trip.vehicleId || !trip.driverId">
-                {{ unit(trip) }}
-              </span>
-              <span class="home__status" [attr.data-status]="trip.status">
-                <span aria-hidden="true"></span>{{ status(trip) }}
-              </span>
-            </a>
-          } @empty {
-            <p class="home__empty">Aún no hay viajes programados para tu empresa.</p>
+
+          @if (selected(); as card) {
+            <article class="panel__card" aria-live="polite">
+              <div class="panel__card-top">
+                <span class="panel__num">{{ card.code }}</span>
+                <span class="panel__live"><span aria-hidden="true"></span>En ruta</span>
+              </div>
+              <div class="panel__card-route">
+                <strong>{{ card.route }}</strong>
+                <span>{{ card.detail }}</span>
+              </div>
+              <a class="panel__card-link arc-tap" [routerLink]="['/trips', card.tripId]"
+                >Ver viaje</a
+              >
+            </article>
+          } @else {
+            <article class="panel__card">
+              <div class="panel__card-route">
+                <strong>Ningún camión en ruta</strong>
+                <span>{{ nextDepartureLabel() }}</span>
+              </div>
+              <a class="panel__card-link arc-tap" routerLink="/trips">Ver viajes</a>
+            </article>
           }
         </section>
 
-        <aside class="home__side">
-          <section aria-labelledby="home-week">
-            <div class="home__section-head">
-              <h2 id="home-week">Esta semana</h2>
-              <span class="home__hint">{{ weekRangeLabel() }}</span>
+        <div class="panel__side">
+          <div class="panel__tiles">
+            <a class="panel__tile" routerLink="/expenses">
+              <span>Gastos por revisar</span>
+              <strong class="panel__num">{{ pendingExpensesLabel() }}</strong>
+              <span>Registrados por los conductores</span>
+            </a>
+            <a class="panel__tile" routerLink="/settlements">
+              <span>Liquidaciones</span>
+              <strong>{{ pendingSettlementsLabel() }}</strong>
+              <span>Viajes terminados sin cerrar</span>
+            </a>
+            <a
+              class="panel__tile"
+              routerLink="/fleet"
+              [class.is-danger]="maintenanceTile().tone === 'danger'"
+              [class.is-wait]="maintenanceTile().tone === 'wait'"
+            >
+              <span>Mantenimiento</span>
+              <strong class="panel__num">{{ maintenanceTile().value }}</strong>
+              <span>{{ maintenanceTile().hint }}</span>
+            </a>
+            <a class="panel__tile" routerLink="/incidents" [class.is-wait]="incidentTile().open">
+              <span>Incidencias</span>
+              <strong>{{ incidentTile().value }}</strong>
+              <span>{{ incidentTile().hint }}</span>
+            </a>
+          </div>
+
+          <section class="panel__today" aria-labelledby="panel-today">
+            <div class="panel__today-head">
+              <h2 id="panel-today">
+                {{ store.agendaIsToday() ? 'Viajes de hoy' : 'Próximas salidas' }}
+                <span class="panel__num">{{ store.agenda().length }}</span>
+              </h2>
+              <a routerLink="/trips">Ver todos</a>
             </div>
-            <dl class="home__totals">
-              <div>
-                <dd>{{ store.weekTotals().finished }}</dd>
-                <dt>terminados</dt>
-              </div>
-              <div>
-                <dd>{{ store.weekTotals().pending }}</dd>
-                <dt>por salir</dt>
-              </div>
-              <div>
-                <dd>{{ store.weekTotals().inRoute }}</dd>
-                <dt>en ruta</dt>
-              </div>
-            </dl>
-            <div class="home__bars" aria-hidden="true">
-              @for (day of store.week(); track day.label; let index = $index) {
-                <div class="home__bar" [class.is-today]="day.today" [class.is-future]="day.future">
+            <div class="panel__rows">
+              @for (trip of store.agenda(); track trip.id) {
+                <a class="panel__row" [routerLink]="['/trips', trip.id]">
                   <span
-                    [style.height.px]="8 + (day.count / weekPeak()) * 48"
-                    [style.animation-delay.ms]="200 + index * 50"
+                    class="panel__dot"
+                    [attr.data-status]="trip.status"
+                    aria-hidden="true"
                   ></span>
-                  <small>{{ day.label }}</small>
-                </div>
+                  <span class="panel__row-main">
+                    <span class="panel__one">{{ route(trip) }}</span>
+                    <span class="panel__one panel__num">{{ trip.code }} · {{ who(trip) }}</span>
+                  </span>
+                  <span class="panel__row-end" [attr.data-status]="trip.status">{{
+                    rowEnd(trip)
+                  }}</span>
+                </a>
+              } @empty {
+                <p class="panel__empty">Aún no hay viajes programados para tu empresa.</p>
               }
             </div>
           </section>
-
-          <section class="home__attention" aria-labelledby="home-attention">
-            <h2 id="home-attention">Requiere atención</h2>
-            @for (trip of store.unassigned().slice(0, 3); track trip.id) {
-              <div class="home__notice">
-                <span aria-hidden="true"></span>
-                <span>
-                  <strong>{{ trip.code }} sin asignar</strong>
-                  <small>{{ route(trip) }}, sale {{ day(trip) }}.</small>
-                </span>
-              </div>
-            } @empty {
-              <p class="home__hint">Nada pendiente por ahora.</p>
-            }
-          </section>
-        </aside>
+        </div>
       </div>
     }
   }
