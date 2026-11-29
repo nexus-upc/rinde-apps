@@ -23,6 +23,7 @@ import {
 import { ExpenseReviewStore } from '../state/expense-review.store';
 import { ExpenseDetailPanel } from '../ui/expense-detail-panel/expense-detail-panel';
 import { ExpenseTable } from '../ui/expense-table/expense-table';
+import { ExpenseTripSummary } from '../ui/expense-trip-summary/expense-trip-summary';
 
 /** Bandeja global de gastos de la empresa con filtros, paginación y revisión (S4-12). */
 @Component({
@@ -35,6 +36,7 @@ import { ExpenseTable } from '../ui/expense-table/expense-table';
     Pagination,
     StatePanel,
     ConfirmDialog,
+    ExpenseTripSummary,
     ExpenseTable,
     ExpenseDetailPanel,
   ],

@@ -7,11 +7,13 @@ import { ExpenseApi } from '../data-access/expense-api';
 import {
   EvidenceLoadState,
   Expense,
+  ExpenseCurrencyTotal,
   ExpenseDriverLookup,
   ExpenseStatusFilterValue,
   ExpenseTrayFilters,
   ExpenseTrayStatus,
   ExpenseTripLookup,
+  ExpenseTripSummaryData,
   UpdateExpenseStatusPayload,
 } from '../models/expense.models';
 
@@ -42,6 +44,7 @@ export class ExpenseReviewStore {
 
   private readonly tripsState = signal<readonly ExpenseTripLookup[]>([]);
   private readonly driversState = signal<readonly ExpenseDriverLookup[]>([]);
+  private readonly tripExpensesState = signal<readonly Expense[] | null>(null);
   private readonly selectedExpenseState = signal<Expense | null>(null);
   private readonly busyState = signal(false);
   private readonly actionErrorState = signal('');
@@ -49,6 +52,7 @@ export class ExpenseReviewStore {
   private readonly evidenceLoadState = signal<EvidenceLoadState>('idle');
 
   private listRequest?: Subscription;
+  private tripSummaryRequest?: Subscription;
   private evidenceRequest?: Subscription;
   private lookupsLoaded = false;
 
@@ -127,9 +131,62 @@ export class ExpenseReviewStore {
     return `${total} ${total === 1 ? 'gasto' : 'gastos'}`;
   });
 
+  /** Resumen numérico del viaje filtrado con conteo por estado y total aprobado (US23). */
+  readonly tripSummary = computed<ExpenseTripSummaryData | null>(() => {
+    const activeTripId = this.tripIdFilterState();
+    const items = this.tripExpensesState();
+    if (!activeTripId || !items) {
+      return null;
+    }
+
+    let registeredCount = 0;
+    let pendingSupportCount = 0;
+    let approvedCount = 0;
+    let observedCount = 0;
+    const totalsByCurrency = new Map<string, number>();
+
+    for (const item of items) {
+      switch (item.status) {
+        case 'REGISTERED':
+          registeredCount++;
+          break;
+        case 'PENDING_SUPPORT':
+          pendingSupportCount++;
+          break;
+        case 'APPROVED': {
+          approvedCount++;
+          const currency = item.currency || 'PEN';
+          totalsByCurrency.set(
+            currency,
+            (totalsByCurrency.get(currency) ?? 0) + (Number(item.amount) || 0),
+          );
+          break;
+        }
+        case 'OBSERVED':
+          observedCount++;
+          break;
+      }
+    }
+
+    const approvedTotals: ExpenseCurrencyTotal[] =
+      totalsByCurrency.size > 0
+        ? Array.from(totalsByCurrency, ([currency, amount]) => ({ currency, amount }))
+        : [{ currency: items[0]?.currency ?? 'PEN', amount: 0 }];
+
+    return {
+      totalCount: items.length,
+      registeredCount,
+      pendingSupportCount,
+      approvedCount,
+      observedCount,
+      approvedTotals,
+    };
+  });
+
   constructor() {
     this.destroyRef.onDestroy(() => {
       this.listRequest?.unsubscribe();
+      this.tripSummaryRequest?.unsubscribe();
       this.evidenceRequest?.unsubscribe();
       this.releaseEvidence();
     });
@@ -142,6 +199,9 @@ export class ExpenseReviewStore {
     if (cleanTripId) {
       this.tripIdFilterState.set(cleanTripId);
       this.statusFilterState.set('');
+      this.loadTripSummary(cleanTripId);
+    } else {
+      this.clearTripSummary();
     }
     this.loadPage(0);
   }
@@ -152,7 +212,13 @@ export class ExpenseReviewStore {
   }
 
   setTripFilter(tripId: string): void {
-    this.tripIdFilterState.set(tripId);
+    const cleanTripId = tripId.trim();
+    this.tripIdFilterState.set(cleanTripId);
+    if (cleanTripId) {
+      this.loadTripSummary(cleanTripId);
+    } else {
+      this.clearTripSummary();
+    }
     this.loadPage(0);
   }
 
@@ -177,6 +243,7 @@ export class ExpenseReviewStore {
     this.driverIdFilterState.set('');
     this.fromFilterState.set('');
     this.toFilterState.set('');
+    this.clearTripSummary();
     this.loadPage(0);
   }
 
@@ -187,6 +254,10 @@ export class ExpenseReviewStore {
 
   retry(): void {
     this.loadLookupsOnce();
+    const currentTripId = this.tripIdFilterState();
+    if (currentTripId) {
+      this.loadTripSummary(currentTripId);
+    }
     this.loadPage(this.pageState());
   }
 
@@ -336,9 +407,33 @@ export class ExpenseReviewStore {
     this.itemsState.update((current) =>
       current.map((item) => (item.id === updated.id ? updated : item)),
     );
+    this.tripExpensesState.update((current) =>
+      current ? current.map((item) => (item.id === updated.id ? updated : item)) : null,
+    );
     if (this.selectedExpenseState()?.id === updated.id) {
       this.selectedExpenseState.set(updated);
     }
+  }
+
+  private loadTripSummary(tripId: string): void {
+    this.tripSummaryRequest?.unsubscribe();
+    this.tripExpensesState.set(null);
+    this.tripSummaryRequest = this.api
+      .getExpensesByTrip(tripId)
+      .pipe(
+        catchError(() => of<readonly Expense[] | null>(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((expenses) => {
+        if (this.tripIdFilterState() === tripId) {
+          this.tripExpensesState.set(expenses);
+        }
+      });
+  }
+
+  private clearTripSummary(): void {
+    this.tripSummaryRequest?.unsubscribe();
+    this.tripExpensesState.set(null);
   }
 
   /** Descarga el comprobante autenticado; cancela cualquier petición previa antes de abrir otra. */
