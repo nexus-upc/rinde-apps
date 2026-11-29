@@ -2,7 +2,9 @@
   <header class="advance-list__header">
     <div>
       <h2 id="advance-list-title" class="advance-list__title">Anticipos entregados</h2>
-      <p class="advance-list__subtitle">Historial de desembolsos asociados al viaje seleccionado.</p>
+      <p class="advance-list__subtitle">
+        Historial de desembolsos asociados al viaje seleccionado.
+      </p>
     </div>
     <span class="advance-list__count">{{ advances().length }}</span>
   </header>
@@ -25,12 +27,12 @@
         <tbody>
           @for (advance of advances(); track advance.id) {
             <tr>
-              <td>{{ advance.registeredAt | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ advance.registeredAt | date: 'dd/MM/yyyy HH:mm' }}</td>
               <td>
                 <span class="method-pill">{{ methodLabel(advance.deliveryMethod) }}</span>
               </td>
               <td class="amount-cell">
-                <strong>{{ advance.amount | currency:advance.currency:'symbol':'1.2-2' }}</strong>
+                <strong>{{ money(advance.amount, advance.currency) }}</strong>
               </td>
               <td class="mono">{{ advance.registeredBy }}</td>
             </tr>
