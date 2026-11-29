@@ -6,7 +6,7 @@
     <div class="shell__company">
       <span class="shell__company-disc" aria-hidden="true"></span>
       <span class="shell__stack">
-        <span class="shell__strong">{{ profile()?.tenant?.tradeName ?? 'Tu empresa' }}</span>
+        <span class="shell__strong">{{ displayCompanyName() }}</span>
         <span class="shell__soft">{{ roleLabel() }}</span>
       </span>
     </div>
@@ -102,7 +102,7 @@
         >
           <span class="shell__avatar" aria-hidden="true">{{ initials() }}</span>
           <span class="shell__stack">
-            <span class="shell__strong">{{ profile()?.fullName ?? user()?.email }}</span>
+            <span class="shell__strong">{{ displayFullName() ?? user()?.email }}</span>
             <span class="shell__soft">{{ user()?.email }}</span>
           </span>
           <svg class="shell__chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
@@ -127,6 +127,8 @@
       [closeTo]="accountElement"
       (closed)="closeSettings()"
       (signOut)="signOut()"
+      (fullNameUpdated)="onFullNameUpdated($event)"
+      (companyTradeNameUpdated)="onCompanyTradeNameUpdated($event)"
     />
   }
 </div>

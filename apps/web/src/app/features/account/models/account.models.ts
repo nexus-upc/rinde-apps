@@ -1,8 +1,19 @@
-export type CompanyProfileStatus = 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED';
+export type CompanyProfileStatus =
+  | 'PENDING_VERIFICATION'
+  | 'ACTIVE'
+  | 'RESTRICTED'
+  | 'SUSPENDED';
 
 export type AccountUserRole = 'ADMINISTRATOR' | 'OPERATIONS_MANAGER' | 'DRIVER';
 
 export type AccountUserStatus = 'INVITED' | 'ACTIVE' | 'DISABLED';
+
+export const COMPANY_STATUS_LABELS: Readonly<Record<CompanyProfileStatus, string>> = {
+  ACTIVE: 'Activa',
+  PENDING_VERIFICATION: 'Por verificar',
+  RESTRICTED: 'Restringida',
+  SUSPENDED: 'Suspendida',
+};
 
 /** Perfil de empresa devuelto por GET y PATCH /api/v1/tenants/current (contrato C7). */
 export interface CompanyProfile {

@@ -106,9 +106,9 @@ describe('ShellLayout', () => {
     await fixture.whenStable();
 
     const dialog = root().querySelector('dialog');
-    expect(dialog?.textContent).toContain('20123456789');
-    expect(dialog?.textContent).toContain('Activa');
+    expect(dialog?.querySelector('.settings__facts')).toBeNull();
     expect(dialog?.textContent).toContain('Editar perfil');
+    expect(dialog?.textContent).toContain('ana.rojas@example.test');
 
     button('Seguridad')!.click();
     fixture.detectChanges();
