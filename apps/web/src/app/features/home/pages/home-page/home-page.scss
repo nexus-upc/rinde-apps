@@ -38,19 +38,19 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 44px;
-  padding: 0 18px;
-  border-radius: var(--arc-radius-control);
-  background: var(--arc-fill);
-  color: var(--arc-on-fill);
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 20px;
+  background: var(--btn-ink);
+  color: var(--btn-on-ink);
   font-size: 14px;
   font-weight: 500;
   text-decoration: none;
   transition: background-color var(--arc-dur-fast) ease;
 
   &:hover {
-    background: var(--arc-fill-hover);
-    color: var(--arc-on-fill);
+    background: var(--btn-ink-hover);
+    color: var(--btn-on-ink);
   }
 
   svg {

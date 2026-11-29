@@ -39,8 +39,8 @@
   color: var(--arc-muted);
 }
 .platform-tabs button[aria-pressed='true'] {
-  background: var(--arc-fill);
-  color: var(--arc-on-fill);
+  background: var(--btn-ink);
+  color: var(--btn-on-ink);
 }
 .platform-overview {
   display: grid;
