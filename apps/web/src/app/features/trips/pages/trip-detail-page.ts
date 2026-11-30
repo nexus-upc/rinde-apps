@@ -11,6 +11,7 @@ import {
   TripSummaryUnavailableSource,
 } from '../models/trip.models';
 import { TripDetailStore } from '../state/trip-detail.store';
+import { TripAdvanceForm } from '../ui/trip-advance-form/trip-advance-form';
 
 const STATUS_LABELS: Record<TripStatus, string> = {
   SCHEDULED: 'Programado',
@@ -53,7 +54,7 @@ const dateTimeFormat = new Intl.DateTimeFormat('es-PE', {
 @Component({
   selector: 'app-trip-detail-page',
   providers: [TripDetailStore],
-  imports: [RouterLink, StatePanel, StatusBadge, UiButton, DecimalPipe],
+  imports: [RouterLink, StatePanel, StatusBadge, UiButton, DecimalPipe, TripAdvanceForm],
   templateUrl: './trip-detail-page.html',
   styleUrl: './trip-detail-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
