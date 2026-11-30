@@ -1,7 +1,13 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
 .settlement-card {
   display: flex;
   flex-direction: column;
   gap: 18px;
+  min-width: 0;
   padding: 20px;
   border: 1px solid var(--arc-border);
   border-radius: var(--arc-radius-row);
@@ -33,6 +39,7 @@
     margin: 6px 0 0;
     font-size: 13px;
     color: var(--arc-muted);
+    overflow-wrap: anywhere;
   }
 
   &__actions {
@@ -43,7 +50,7 @@
 
   &__metrics {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
     gap: 14px;
   }
 
@@ -56,6 +63,7 @@
     border-top: 1px solid var(--arc-border);
     font-size: 12px;
     color: var(--arc-muted);
+    overflow-wrap: anywhere;
   }
 }
 
@@ -122,4 +130,18 @@
 
 .mono {
   font-family: var(--arc-font-mono);
+}
+
+@media (max-width: 480px) {
+  .settlement-card {
+    padding: 16px;
+
+    &__actions {
+      width: 100%;
+
+      button {
+        flex: 1 1 100%;
+      }
+    }
+  }
 }

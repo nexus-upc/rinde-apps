@@ -1,5 +1,11 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
 .incident-list-wrap {
   width: 100%;
+  min-width: 0;
   overflow-x: auto;
   border: 1px solid var(--arc-border);
   border-radius: var(--arc-radius-row);
@@ -16,15 +22,15 @@
 .incident-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 13px;
   text-align: left;
 
   th {
-    padding: 12px 14px;
+    padding: 10px 10px;
     background: var(--arc-surface-soft);
     border-bottom: 1px solid var(--arc-border);
     color: var(--arc-muted);
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -32,7 +38,7 @@
   }
 
   td {
-    padding: 14px;
+    padding: 12px 10px;
     border-bottom: 1px solid var(--arc-border);
     vertical-align: middle;
   }
@@ -125,8 +131,8 @@
   white-space: nowrap;
 
   &--open {
-    background: #fef3c7;
-    color: #92400e;
+    background: var(--arc-danger-bg);
+    color: var(--arc-danger);
   }
 
   &--progress {
@@ -146,8 +152,65 @@
 
 .actions-cell {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
-  gap: 8px;
-  white-space: nowrap;
+  gap: 6px;
+}
+
+@media (max-width: 768px) {
+  .incident-list-wrap {
+    overflow-x: visible;
+    border: 0;
+    background: transparent;
+  }
+
+  .incident-table {
+    display: block;
+
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    tbody {
+      display: grid;
+      gap: 12px;
+    }
+
+    tr {
+      display: grid;
+      gap: 10px;
+      padding: 16px;
+      border: 1px solid var(--arc-border);
+      border-radius: var(--arc-radius-row);
+      background: var(--arc-card);
+    }
+
+    td {
+      padding: 0;
+      border: 0;
+      overflow-wrap: anywhere;
+    }
+
+    tr:hover td {
+      background: transparent;
+    }
+  }
+
+  .desc-cell {
+    max-width: none;
+  }
+
+  .actions-cell {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    padding-top: 8px;
+    border-top: 1px solid var(--arc-border);
+    white-space: normal;
+  }
 }

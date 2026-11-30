@@ -3,18 +3,18 @@
     title="Liquidaciones y anticipos"
     titleId="settlements-title"
     description="Registro de anticipos previos al viaje, balance de gastos aprobados, cierre y exportación CSV."
-  >
+  />
+
+  @if (store.tripId()) {
     <div class="settlements-page__header-actions">
-      @if (store.tripId()) {
-        <a uiButton variant="secondary" [routerLink]="['/expenses', store.tripId()]">
-          Ver gastos del viaje
-        </a>
-        <a uiButton variant="secondary" [routerLink]="['/trips', store.tripId()]">
-          Detalle del viaje
-        </a>
-      }
+      <a uiButton variant="secondary" [routerLink]="['/expenses', store.tripId()]">
+        Ver gastos del viaje
+      </a>
+      <a uiButton variant="secondary" [routerLink]="['/trips', store.tripId()]">
+        Detalle del viaje
+      </a>
     </div>
-  </app-page-header>
+  }
 
   <section class="trip-selector-card" aria-label="Selección de viaje">
     <div class="trip-selector-card__controls">
