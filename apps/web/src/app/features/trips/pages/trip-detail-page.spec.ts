@@ -3,60 +3,42 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { environment } from '../../../../environments/environment';
-import { DriverSummary, TripDetail, VehicleSummary } from '../models/trip.models';
+import { TripConsolidatedSummary } from '../models/trip.models';
 import { TripDetailPage } from './trip-detail-page';
 
 const BASE = `${environment.apiBaseUrl}/api/v1`;
 
-const MOCK_TRIP: TripDetail = {
-  id: 'trip-1',
+const MOCK_SUMMARY: TripConsolidatedSummary = {
+  tripId: 'trip-1',
   code: 'TRP-000001',
+  status: 'FINISHED',
   origin: 'Lima',
   destination: 'Arequipa',
   cargoDescription: 'Repuestos industriales',
   cargoWeightKg: 1200,
   departureDate: '2026-11-01',
-  status: 'SCHEDULED',
-  vehicleId: null,
-  driverId: null,
-  assignedAt: null,
-  overdueMaintenanceConfirmedBy: null,
-  startedAt: null,
-  finishedAt: null,
-  statusChanges: [
-    {
-      status: 'SCHEDULED',
-      changedAt: '2026-10-28T10:00:00Z',
-      reason: 'Programación inicial',
-    },
-  ],
+  vehicleId: 'veh-1',
+  driverId: 'drv-1',
+  startedAt: '2026-11-01T07:00:00Z',
+  finishedAt: '2026-11-01T18:00:00Z',
+  expenseCount: 3,
+  expenseTotal: 310,
+  expenseCurrency: 'PEN',
+  settlementStatus: 'OPEN',
+  advanceAmount: 500,
+  advanceBalance: 190,
+  vehiclePlate: 'ABC-123',
+  driverName: 'Luis Quispe',
+  expenseCountsByStatus: { REGISTERED: 1, PENDING_SUPPORT: 0, APPROVED: 2, OBSERVED: 0 },
+  approvedTotal: 310,
+  pendingReviewCount: 1,
+  advanceDeliveryMethod: 'TRANSFER',
+  settlementId: 'sett-1',
+  settlementClosedAt: null,
+  openIncidents: [],
+  partial: false,
+  unavailableSources: [],
 };
-
-const MOCK_VEHICLES: VehicleSummary[] = [
-  {
-    id: 'veh-1',
-    plateNumber: 'ABC-123',
-    brand: 'Volvo',
-    model: 'FH',
-    modelYear: 2022,
-    payloadCapacityKg: 5000,
-    status: 'ACTIVE',
-  },
-];
-
-const MOCK_DRIVERS: DriverSummary[] = [
-  {
-    id: 'drv-1',
-    userId: 'usr-1',
-    fullName: 'Carlos Sanchez',
-    documentType: 'DNI',
-    documentNumber: '12345678',
-    licenseNumber: 'Q12345678',
-    licenseCategory: 'A-IIIc',
-    licenseExpirationDate: '2028-12-31',
-    status: 'ACTIVE',
-  },
-];
 
 describe('TripDetailPage', () => {
   let fixture: ComponentFixture<TripDetailPage>;
@@ -72,11 +54,7 @@ describe('TripDetailPage', () => {
         provideHttpClientTesting(),
         {
           provide: ActivatedRoute,
-          useValue: {
-            snapshot: {
-              paramMap: convertToParamMap({ id: 'trip-1' }),
-            },
-          },
+          useValue: { snapshot: { paramMap: convertToParamMap({ id: 'trip-1' }) } },
         },
       ],
     });
@@ -87,89 +65,86 @@ describe('TripDetailPage', () => {
 
   afterEach(() => http.verify());
 
-  function flushInitialData(trip: TripDetail = MOCK_TRIP) {
-    http.expectOne(`${BASE}/trips/trip-1`).flush(trip);
-    http.expectOne(`${BASE}/vehicles`).flush(MOCK_VEHICLES);
-    http.expectOne(`${BASE}/drivers`).flush(MOCK_DRIVERS);
+  function flush(summary: TripConsolidatedSummary = MOCK_SUMMARY): void {
+    http.expectOne(`${BASE}/dashboard/trips/trip-1/summary`).flush(summary);
     fixture.detectChanges();
   }
 
-  it('loads and displays trip operational details', () => {
-    expect(root().textContent).toContain('Cargando viaje');
-    flushInitialData();
+  it('shows loading state before data arrives', () => {
+    expect(root().textContent).toContain('Cargando resumen consolidado');
+    flush();
+  });
 
+  it('renders trip header with code, status and description', () => {
+    flush();
     expect(root().textContent).toContain('TRP-000001');
-    expect(root().textContent).toContain('Lima → Arequipa');
+    expect(root().textContent).toContain('Finalizado');
+    expect(root().textContent).toContain('Lima a Arequipa');
     expect(root().textContent).toContain('Repuestos industriales');
-    expect(root().textContent).toContain('1200 kg');
-    expect(root().textContent).toContain('Programado');
   });
 
-  it('assigns vehicle and driver successfully', () => {
-    flushInitialData();
-
-    const submitBtn = root().querySelector('button[type="submit"]') as HTMLButtonElement;
-    expect(submitBtn).toBeDefined();
-    submitBtn.click();
-    fixture.detectChanges();
-
-    const req = http.expectOne(`${BASE}/trips/trip-1/assignment`);
-    expect(req.request.method).toBe('PUT');
-    expect(req.request.body).toEqual({
-      vehicleId: 'veh-1',
-      driverId: 'drv-1',
-      confirmOverdueMaintenance: false,
-    });
-
-    req.flush({
-      id: 'trip-1',
-      code: 'TRP-000001',
-      status: 'ASSIGNED',
-      vehicleId: 'veh-1',
-      driverId: 'drv-1',
-      assignedAt: '2026-10-28T12:00:00Z',
-      maintenanceAlert: null,
-    });
-    fixture.detectChanges();
-
-    expect(root().textContent).toContain('Asignado');
+  it('shows vehicle plate and driver name', () => {
+    flush();
+    expect(root().textContent).toContain('ABC-123');
+    expect(root().textContent).toContain('Luis Quispe');
   });
 
-  it('displays maintenance alert when response contains DUE_SOON', () => {
-    flushInitialData();
-
-    const submitBtn = root().querySelector('button[type="submit"]') as HTMLButtonElement;
-    submitBtn.click();
-    fixture.detectChanges();
-
-    const req = http.expectOne(`${BASE}/trips/trip-1/assignment`);
-    req.flush({
-      id: 'trip-1',
-      code: 'TRP-000001',
-      status: 'ASSIGNED',
-      vehicleId: 'veh-1',
-      driverId: 'drv-1',
-      assignedAt: '2026-10-28T12:00:00Z',
-      maintenanceAlert: 'DUE_SOON',
-    });
-    fixture.detectChanges();
-
-    expect(root().textContent).toContain('Aviso de Mantenimiento');
-    expect(root().textContent).toContain('DUE_SOON');
+  it('shows advance amount and delivery method', () => {
+    flush();
+    expect(root().textContent).toContain('500');
+    expect(root().textContent).toContain('Transferencia bancaria');
   });
 
-  it('displays navigation links to trip expenses and settlements', () => {
-    flushInitialData();
+  it('shows expense counts by status', () => {
+    flush();
+    expect(root().textContent).toContain('3 registrados');
+    expect(root().textContent).toContain('1 por revisar');
+  });
 
-    const expensesLink = root().querySelector(
-      'a[href="/expenses/trip-1"]',
-    ) as HTMLAnchorElement | null;
-    const settlementsLink = root().querySelector(
-      'a[href^="/settlements"]',
-    ) as HTMLAnchorElement | null;
+  it('shows primary action "Revisar gastos" when there are pending reviews', () => {
+    flush();
+    const links = Array.from(root().querySelectorAll('a'));
+    const primary = links.find((a) => a.className.includes('primary'));
+    expect(primary?.textContent?.trim()).toBe('Revisar gastos');
+  });
 
-    expect(expensesLink).not.toBeNull();
-    expect(settlementsLink).not.toBeNull();
-    expect(settlementsLink?.getAttribute('href')).toBe('/settlements?tripId=trip-1');
+  it('shows primary action "Ver liquidación" when no pending reviews', () => {
+    flush({ ...MOCK_SUMMARY, pendingReviewCount: 0, settlementId: 'sett-1' });
+    const links = Array.from(root().querySelectorAll('a'));
+    const primary = links.find((a) => a.className.includes('primary'));
+    expect(primary?.textContent?.trim()).toBe('Ver liquidación');
+  });
+
+  it('shows empty state when no expenses or incidents', () => {
+    flush({
+      ...MOCK_SUMMARY,
+      expenseCount: 0,
+      openIncidents: [],
+      expenseCountsByStatus: { REGISTERED: 0, PENDING_SUPPORT: 0, APPROVED: 0, OBSERVED: 0 },
+    });
+    expect(root().textContent).toContain('aún no registra gastos ni incidencias');
+  });
+
+  it('shows partial warning when partial flag is true', () => {
+    flush({ ...MOCK_SUMMARY, partial: true, unavailableSources: ['INCIDENT'] });
+    expect(root().textContent).toContain('Información parcial');
+    expect(root().textContent).toContain('incidencias');
+  });
+
+  it('shows open incidents when present', () => {
+    flush({
+      ...MOCK_SUMMARY,
+      openIncidents: [
+        { id: 'inc-1', type: 'DELAY', status: 'OPEN', reportedAt: '2026-11-01T13:00:00Z' },
+      ],
+    });
+    expect(root().textContent).toContain('Incidencias abiertas (1)');
+    expect(root().textContent).toContain('Demora');
+  });
+
+  it('shows error state and retry button on API failure', () => {
+    http.expectOne(`${BASE}/dashboard/trips/trip-1/summary`).error(new ProgressEvent('error'));
+    fixture.detectChanges();
+    expect(root().textContent).toContain('No se pudo cargar el viaje');
   });
 });
