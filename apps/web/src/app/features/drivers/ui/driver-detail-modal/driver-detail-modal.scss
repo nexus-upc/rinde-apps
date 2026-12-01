@@ -1,8 +1,41 @@
 // Ficha del conductor del lienzo (FichaConductor): cabecera con iniciales, nombre y estado; tres
 // cifras iguales; panel gris con el viaje en ruta y los últimos viajes, que llena la altura.
+// Fila de controles: el menú y la X, a la derecha, de 44 como en Kardia.
+.driver__controls {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px 32px 0;
+}
+
+.driver__close {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--arc-surface);
+  color: var(--arc-ink);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--arc-fill-hover);
+  }
+
+  svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 1.75;
+  }
+}
+
 .driver {
   display: flex;
-  min-height: calc(100dvh - 92px);
+  box-sizing: border-box;
+  min-height: calc(100dvh - 60px);
+  padding: 16px 32px 24px;
   flex-direction: column;
   gap: 16px;
 }

@@ -64,22 +64,22 @@
                 Registrar adelanto
               </button>
             }
-            <app-ui-menu label="Más acciones del viaje">
+            <app-more-menu label="Más acciones del viaje">
               @if (store.canRegisterAdvance() && (s.pendingReviewCount > 0 || s.settlementId)) {
-                <button uiMenuItem type="button" (click)="openAdvance(null)">
+                <button menuItem type="button" (click)="openAdvance(null)">
                   Registrar adelanto
                 </button>
               }
               @if (s.settlementId) {
-                <a uiMenuItem [routerLink]="['/settlements', s.tripId]" (click)="leaving.emit()"
+                <a menuItem [routerLink]="['/settlements', s.tripId]" (click)="leaving.emit()"
                   >Ver liquidación</a
                 >
               }
-              <a uiMenuItem routerLink="/incidents" (click)="leaving.emit()">Ver incidencias</a>
-              <button uiMenuItem type="button" (click)="copyLink(s.tripId)">
+              <a menuItem routerLink="/incidents" (click)="leaving.emit()">Ver incidencias</a>
+              <button menuItem type="button" (click)="copyLink(s.tripId)">
                 Copiar enlace del viaje
               </button>
-            </app-ui-menu>
+            </app-more-menu>
           </div>
         </header>
 
@@ -260,12 +260,15 @@
       </div>
 
       @if (advanceOpen()) {
-        <app-ui-morph
+        <app-arc-morph
           #advanceMorph
           title="Registrar adelanto"
           [caption]="s.code + ' · ' + s.origin + ' a ' + s.destination"
+          label="Registrar adelanto"
           [origin]="advanceOrigin()"
-          [width]="440"
+          place="centre"
+          [open]="true"
+          [maxWidth]="440"
           (closed)="onAdvanceClosed()"
         >
           <app-trip-advance-form
@@ -275,7 +278,7 @@
             (submitted)="store.registerAdvance($event)"
             (cancelled)="advanceMorph.close()"
           />
-        </app-ui-morph>
+        </app-arc-morph>
       }
     }
   }

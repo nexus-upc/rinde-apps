@@ -1,16 +1,33 @@
 @if (driver(); as item) {
-  <app-ui-morph
-    #morph
-    [origin]="origin()"
-    [width]="560"
-    place="right"
+  <app-arc-morph
     [label]="'Ficha de ' + item.fullName"
+    [origin]="origin()"
+    place="right"
+    [maxWidth]="560"
+    [cardRadius]="32"
+    [scrim]="0.1"
+    tone="quiet"
+    detached
+    panel
+    [(open)]="open"
     (closed)="closeModal.emit()"
   >
-    <app-ui-menu morphActions label="Más acciones del conductor">
-      <a uiMenuItem routerLink="/trips">Ver viajes de la empresa</a>
-      <a uiMenuItem routerLink="/expenses">Ver gastos por revisar</a>
-    </app-ui-menu>
+    <div class="driver__controls">
+      <app-more-menu label="Más acciones del conductor">
+        <a menuItem routerLink="/trips">Ver viajes de la empresa</a>
+        <a menuItem routerLink="/expenses">Ver gastos por revisar</a>
+      </app-more-menu>
+      <button
+        type="button"
+        class="driver__close arc-tap"
+        aria-label="Cerrar ficha"
+        (click)="open.set(false)"
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
 
     <div class="driver">
       <header class="driver__head">
@@ -113,5 +130,5 @@
         </section>
       </div>
     </div>
-  </app-ui-morph>
+  </app-arc-morph>
 }

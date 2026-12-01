@@ -1,0 +1,537 @@
+/* Estilos de la tarjeta que crece desde su botón (Arcadia). */
+
+.ui-morph {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.ui-morph--external {
+  display: contents;
+}
+.ui-morph__trigger {
+  position: relative;
+  display: inline-flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+  .ui-morph__trigger::after {
+    position: absolute;
+    inset: -3px;
+    content: '';
+  }
+}
+
+.ui-morph__trigger.is-button {
+  border-radius: 999px;
+}
+.ui-morph__trigger.is-icon {
+  width: 40px;
+  padding: 0;
+}
+.ui-morph__trigger.is-round {
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border-radius: 50%;
+}
+.ui-morph__trigger.is-primary,
+.ui-morph__label.is-primary {
+  color: var(--arc-on-fill);
+}
+.ui-morph__trigger.is-primary {
+  border-color: var(--arc-fill);
+  background: var(--arc-fill);
+}
+.ui-morph__trigger.is-secondary,
+.ui-morph__label.is-secondary {
+  color: var(--arc-ink);
+}
+.ui-morph__trigger.is-secondary {
+  background: var(--arc-surface);
+}
+.ui-morph__trigger.is-quiet,
+.ui-morph__label.is-quiet {
+  color: var(--arc-muted);
+}
+.ui-morph__trigger.is-quiet {
+  background: transparent;
+}
+
+.ui-morph--item {
+  display: flex;
+  width: 100%;
+}
+.ui-morph__trigger.is-item,
+.ui-morph__label.is-item {
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 0 16px;
+  color: inherit;
+  font-weight: 500;
+}
+.ui-morph__trigger.is-item {
+  width: 100%;
+  border-radius: 16px;
+  background: transparent;
+}
+.ui-morph__label.is-item {
+  box-sizing: border-box;
+}
+.ui-morph__trigger.is-item.is-danger {
+  color: var(--arc-bad-on-ink, #fda29b);
+}
+.ui-morph__label.is-item.is-danger {
+  color: var(--arc-bad-on-ink, #fda29b);
+}
+.ui-morph__trigger.is-item.is-item:active {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+@media (hover: hover) {
+  .ui-morph__trigger.is-item.is-item:hover,
+  .ui-morph__trigger.is-item.is-item:focus-visible {
+    background: color-mix(in srgb, currentColor 10%, transparent);
+  }
+}
+.ui-morph__trigger.is-round.is-primary {
+  box-shadow: 0 8px 24px -8px color-mix(in srgb, var(--arc-shadow) 40%, transparent);
+}
+@media (hover: hover) {
+  .ui-morph__trigger.is-primary:hover {
+    background: var(--arc-fill-hover);
+  }
+  .ui-morph__trigger.is-secondary:hover {
+    background: color-mix(in srgb, var(--arc-surface) 95%, var(--arc-ink));
+  }
+  .ui-morph__trigger.is-quiet:hover {
+    background: var(--arc-surface);
+  }
+}
+
+.ui-morph__seed {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  height: 1px;
+  visibility: hidden;
+  pointer-events: none;
+}
+.ui-morph__scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 29;
+
+  background: linear-gradient(var(--arc-shadow), var(--arc-shadow));
+  opacity: 0;
+  will-change: opacity;
+  touch-action: none;
+}
+
+.ui-morph__card:focus {
+  outline: none;
+}
+.ui-morph__card {
+  position: absolute;
+  z-index: 30;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid transparent;
+  color: var(--arc-ink);
+  text-align: left;
+  touch-action: none;
+  contain: layout;
+  will-change: transform, width, height;
+}
+.ui-morph__card.is-ink {
+  color: var(--arc-on-band);
+}
+.ui-morph__card[data-reader] {
+  overflow: clip;
+}
+.ui-morph__card[data-sheet],
+.ui-morph__card[data-reader],
+.ui-morph__card[data-form-scroll] {
+  touch-action: pan-y pinch-zoom;
+}
+.ui-morph__card[data-sheet] .ui-morph__head,
+.ui-morph__grip {
+  touch-action: none;
+}
+.ui-morph__card[data-form-scroll] .ui-morph__content {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom;
+
+  box-sizing: border-box;
+  margin-inline-end: -16px;
+  padding-inline-end: 16px;
+  scrollbar-gutter: stable;
+}
+
+.ui-morph__shadow {
+  position: absolute;
+  z-index: 30;
+  box-sizing: border-box;
+  box-shadow: 0 24px 64px -8px color-mix(in srgb, var(--arc-shadow) 24%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.ui-morph__scrim.is-floating {
+  z-index: 60;
+}
+.ui-morph__card.is-floating,
+.ui-morph__shadow.is-floating {
+  position: fixed;
+  z-index: 61;
+}
+.is-floating .ui-morph__label {
+  top: -1px;
+  left: -1px;
+}
+.is-floating .ui-morph__body {
+  top: 0;
+  left: 0;
+}
+
+.ui-morph__card.is-floating.is-from-top-right .ui-morph__label {
+  top: -1px;
+  right: -1px;
+  left: auto;
+}
+.ui-morph__card.is-floating.is-from-top-right .ui-morph__body {
+  top: 0;
+  right: 0;
+  left: auto;
+}
+.ui-morph__card.is-floating.is-from-bottom-right .ui-morph__label {
+  right: -1px;
+  bottom: -1px;
+  top: auto;
+  left: auto;
+}
+.ui-morph__card.is-floating.is-from-bottom-right .ui-morph__body {
+  right: 0;
+  bottom: 0;
+  top: auto;
+  left: auto;
+}
+.ui-morph__card.is-floating.is-from-bottom-left .ui-morph__label {
+  bottom: -1px;
+  left: -1px;
+  top: auto;
+}
+.ui-morph__card.is-floating.is-from-bottom-left .ui-morph__body {
+  bottom: 0;
+  left: 0;
+  top: auto;
+}
+.ui-morph__card.is-dragging {
+  cursor: grabbing;
+}
+
+.ui-morph__label {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.ui-morph__body {
+  position: absolute;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  box-sizing: border-box;
+  padding: 24px;
+  transform-origin: 50% 50%;
+}
+
+.ui-morph__card.is-right {
+  border-width: 0;
+}
+.ui-morph__card.is-full {
+  border-width: 0;
+}
+.ui-morph__card.is-full .ui-morph__body {
+  display: flex;
+  height: 100dvh;
+  padding: 0;
+}
+.ui-morph__card.is-full .ui-morph__content {
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+}
+.ui-morph__card.is-right .ui-morph__body {
+  display: flex;
+  height: 100dvh;
+  padding: 0;
+}
+.ui-morph__card.is-right .ui-morph__content {
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+}
+
+.ui-morph__body.is-sheet {
+  padding-top: 32px;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+}
+
+.ui-morph__grip::before {
+  position: absolute;
+  inset: -16px -80px;
+  content: '';
+  cursor: grab;
+}
+.ui-morph__grip {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 40px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--arc-border-strong);
+  transform: translateX(-50%);
+}
+.ui-morph__body.is-panel {
+  padding: 0;
+}
+
+.ui-morph__body.is-panel.is-sheet {
+  padding-top: 20px;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.ui-morph__body.is-menu {
+  gap: 0;
+  padding: 8px;
+}
+.ui-morph--top-right .ui-morph__card,
+.ui-morph--top-right .ui-morph__shadow {
+  top: 0;
+  right: 0;
+}
+.ui-morph--top-right .ui-morph__label {
+  top: -1px;
+  right: -1px;
+}
+.ui-morph--top-right .ui-morph__body {
+  top: 0;
+  right: 0;
+}
+.ui-morph--top-left .ui-morph__card,
+.ui-morph--top-left .ui-morph__shadow {
+  top: 0;
+  left: 0;
+}
+.ui-morph--top-left .ui-morph__label {
+  top: -1px;
+  left: -1px;
+}
+.ui-morph--top-left .ui-morph__body {
+  top: 0;
+  left: 0;
+}
+.ui-morph--bottom-right .ui-morph__card,
+.ui-morph--bottom-right .ui-morph__shadow {
+  right: 0;
+  bottom: 0;
+}
+.ui-morph--bottom-right .ui-morph__label {
+  right: -1px;
+  bottom: -1px;
+}
+.ui-morph--bottom-right .ui-morph__body {
+  right: 0;
+  bottom: 0;
+}
+.ui-morph--bottom-left .ui-morph__card,
+.ui-morph--bottom-left .ui-morph__shadow {
+  bottom: 0;
+  left: 0;
+}
+.ui-morph--bottom-left .ui-morph__label {
+  bottom: -1px;
+  left: -1px;
+}
+.ui-morph--bottom-left .ui-morph__body {
+  bottom: 0;
+  left: 0;
+}
+
+.ui-morph__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.ui-morph__head .ui-morph__titles {
+  flex: 1;
+}
+
+.ui-morph__titles {
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 40px;
+  font-size: 18px;
+  line-height: 24px;
+}
+.ui-morph__titles span {
+  color: color-mix(in srgb, currentColor 64%, transparent);
+  font-size: 14px;
+  line-height: 20px;
+}
+.ui-morph__close {
+  padding: 0;
+  line-height: 1;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  color: inherit;
+}
+
+.ui-morph__form,
+.ui-morph__content {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+.is-menu .ui-morph__content {
+  gap: 0;
+}
+.ui-morph__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+}
+.ui-morph__actions {
+  display: flex;
+  gap: 8px;
+}
+.ui-morph__hint {
+  flex: 1 1 160px;
+  color: var(--arc-subtle);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.ui-morph__body.is-sheet .ui-morph__foot {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.ui-morph__body.is-sheet .ui-morph__actions {
+  flex-direction: column-reverse;
+  align-items: stretch;
+  gap: 4px;
+}
+.ui-morph__body.is-sheet .ui-morph__actions .ui-button {
+  width: 100%;
+  min-height: 48px;
+}
+.ui-morph__body.is-sheet .ui-morph__hint {
+  flex: none;
+  order: 1;
+  text-align: center;
+}
+
+@media (pointer: coarse) {
+  .ui-morph__card {
+    --auth-control-height: 44px;
+  }
+}
+
+.ui-morph__label svg {
+  flex: none;
+}
+
+.ui-morph__card::-webkit-scrollbar-track:vertical {
+  margin-top: max(24px, var(--ui-morph-head, 0px));
+  margin-bottom: max(24px, var(--ui-morph-foot, 0px));
+}
+.ui-morph__card[style*='overflow-y: auto'] .ui-morph__body,
+.ui-morph__card[style*='overflow-y: auto'] .ui-morph__form,
+.ui-morph__card[data-form-scroll] .ui-morph__body,
+.ui-morph__card[data-form-scroll] .ui-morph__form {
+  background: inherit;
+}
+
+.ui-morph__card[data-washing] .ui-morph__body,
+.ui-morph__card[data-washing] .ui-morph__form,
+.ui-morph__card[data-washing] .ui-morph__head,
+.ui-morph__card[data-washing] .ui-morph__foot {
+  background: none;
+}
+.ui-morph__card[style*='overflow-y: auto'] .ui-morph__head,
+.ui-morph__card[data-fields-overflow] .ui-morph__head {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  margin: -24px -24px -12px;
+  padding: 24px 24px 12px;
+  background: inherit;
+  box-shadow: 0 1px 0 var(--arc-border);
+}
+
+.ui-morph__card[style*='overflow-y: auto'] .ui-morph__body.is-sheet .ui-morph__head,
+.ui-morph__card[data-fields-overflow] .ui-morph__body.is-sheet .ui-morph__head {
+  margin-top: -32px;
+  padding-top: 32px;
+}
+.ui-morph__card[style*='overflow-y: auto'] .ui-morph__body.is-sheet .ui-morph__head::before,
+.ui-morph__card[data-fields-overflow] .ui-morph__body.is-sheet .ui-morph__head::before {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 40px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--arc-border-strong);
+  content: '';
+  transform: translateX(-50%);
+}
+.ui-morph__card[style*='overflow-y: auto'] .ui-morph__foot,
+.ui-morph__card[data-fields-overflow] .ui-morph__foot {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  margin: -12px -24px -24px;
+  padding: 12px 24px 24px;
+  background: inherit;
+  box-shadow: 0 -1px 0 var(--arc-border);
+}
+
+.ui-morph__close svg {
+  display: block;
+}

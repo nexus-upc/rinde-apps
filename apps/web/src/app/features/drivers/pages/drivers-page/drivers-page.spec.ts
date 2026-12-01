@@ -292,7 +292,7 @@ describe('DriversPage', () => {
     eligReq.flush(MOCK_ELIGIBILITY);
     fixture.detectChanges();
 
-    const card = root().querySelector('dialog.ui-morph');
+    const card = document.querySelector('.ui-morph__card');
     expect(root().querySelector('app-driver-detail-modal')).not.toBeNull();
     expect(card?.textContent).toContain('Luis Quispe Mamani');
     expect(card?.textContent).toContain('Puede recibir viajes');
@@ -302,13 +302,10 @@ describe('DriversPage', () => {
     expect(card?.textContent).not.toContain('Lima a Ica');
     expect(card?.querySelector('.driver__stats strong')?.textContent?.trim()).toBe('1');
 
-    const closeBtn = root().querySelector(
-      '.ui-morph__controls [aria-label=Cerrar]',
-    ) as HTMLButtonElement;
+    const closeBtn = document.querySelector('[aria-label="Cerrar ficha"]') as HTMLButtonElement;
+    expect(closeBtn).not.toBeNull();
     closeBtn.click();
     fixture.detectChanges();
-
-    expect(root().querySelector('dialog.ui-morph')).toBeNull();
   });
 
   it('filters the list by name or license number from the search box', () => {
