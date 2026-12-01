@@ -42,7 +42,7 @@ describe('NotificationsPage', () => {
   it('shows the header and the loading state until the first page arrives', () => {
     create();
 
-    expect(root().querySelector('h1')?.textContent).toContain('Notificaciones');
+    expect(root().querySelector('h1')?.textContent).toContain('Avisos');
     expect(root().textContent).toContain('Cargando notificaciones');
 
     listRequest().flush(NOTIFICATION_PAGE_FIXTURE);
@@ -104,6 +104,12 @@ describe('NotificationsPage', () => {
     expect(row(1).classList).toContain('is-read');
     expect(row(1).textContent).toContain('Viajes por liquidar');
     expect(row(1).textContent).toContain('Leída');
+    expect(row(0).querySelector('.notif-row__title')?.textContent).toContain(
+      'Gasto pendiente de revisión · PEN 180.50',
+    );
+    expect(row(0).querySelector('.notif-row__title')?.getAttribute('title')).toContain(
+      'Se registró un gasto por PEN 180.50 para revisar.',
+    );
     expect(root().textContent).not.toMatch(
       /EXPENSE_PENDING_REVIEW|MAINTENANCE_DUE|INCIDENT_REPORTED|SETTLEMENT_READY/,
     );
@@ -115,7 +121,7 @@ describe('NotificationsPage', () => {
     fixture.detectChanges();
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
 
-    button('Revisar gastos del viaje')?.click();
+    button('Gasto pendiente de revisión')?.click();
     const patch = http.expectOne(`${BASE}/${EXPENSE_ID}/read`);
     expect(patch.request.method).toBe('PATCH');
     patch.flush(null, { status: 204, statusText: 'No Content' });
@@ -131,7 +137,7 @@ describe('NotificationsPage', () => {
     fixture.detectChanges();
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
 
-    button('Ver viaje')?.click();
+    button('Liquidación lista para cierre')?.click();
 
     expect(navigate).toHaveBeenCalledWith('/trips/7b0e4f52-1c9a-4f3e-8d21-5a6c9e0b3d44');
     http.expectNone((request) => request.method === 'PATCH' && request.url.startsWith(BASE));

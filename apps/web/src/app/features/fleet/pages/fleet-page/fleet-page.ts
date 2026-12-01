@@ -8,7 +8,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { PageHeader } from '@shared/ui/page-header/page-header';
 import { StatePanel } from '@shared/ui/state-panel/state-panel';
 import { UiButton } from '@shared/ui/ui-button/ui-button';
 import { FleetStore } from '../../state/fleet.store';
@@ -23,7 +22,6 @@ import { VehicleList } from '../../ui/vehicle-list/vehicle-list';
   selector: 'app-fleet-page',
   providers: [FleetStore],
   imports: [
-    PageHeader,
     StatePanel,
     UiButton,
     VehicleForm,

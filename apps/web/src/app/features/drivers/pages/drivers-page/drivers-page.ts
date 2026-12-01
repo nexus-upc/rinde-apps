@@ -4,7 +4,9 @@ import {
   ElementRef,
   Injector,
   afterNextRender,
+  computed,
   inject,
+  signal,
   viewChild,
 } from '@angular/core';
 import { PageHeader } from '@shared/ui/page-header/page-header';
@@ -28,12 +30,31 @@ export class DriversPage {
   protected readonly store = inject(DriversStore);
   private readonly injector = inject(Injector);
 
+  /** Texto de búsqueda por nombre o número de licencia; filtra solo la vista. */
+  protected readonly query = signal('');
+  protected readonly searching = computed(() => this.query().trim() !== '');
+  protected readonly visibleDrivers = computed(() => {
+    const term = this.query().trim().toLowerCase();
+    if (!term) {
+      return this.store.drivers();
+    }
+    return this.store.drivers().filter(
+      (driver) =>
+        driver.fullName.toLowerCase().includes(term) ||
+        driver.licenseNumber.toLowerCase().includes(term),
+    );
+  });
+
   private readonly trigger = viewChild<UiButton, ElementRef<HTMLButtonElement>>('createTrigger', {
     read: ElementRef,
   });
 
   constructor() {
     this.store.load();
+  }
+
+  protected onSearch(event: Event): void {
+    this.query.set((event.target as HTMLInputElement).value);
   }
 
   protected closeCreate(): void {

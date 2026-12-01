@@ -154,7 +154,8 @@ describe('SubscriptionPage', () => {
   it('renders an empty catalog without inventing plans or prices', () => {
     load(null, []);
     expect(root().textContent).toContain('No hay planes disponibles');
-    expect(root().querySelector('.subscription__footer')).toBeNull();
+    expect(root().querySelector('.subscription__hint')).toBeNull();
+    expect(root().querySelector('.subscription__plans')).toBeNull();
   });
 
   it('returns from checkout without claiming to cancel its pending payment', () => {

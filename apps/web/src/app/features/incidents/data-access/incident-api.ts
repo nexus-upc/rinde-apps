@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import {
   CloseIncidentPayload,
   Incident,
+  IncidentDriverOption,
   IncidentFilters,
   IncidentTripOption,
   IncidentVehicleOption,
@@ -49,5 +50,9 @@ export class IncidentApi {
 
   getVehicles(): Observable<IncidentVehicleOption[]> {
     return this.http.get<IncidentVehicleOption[]>(`${this.base}/vehicles`);
+  }
+
+  getDrivers(): Observable<IncidentDriverOption[]> {
+    return this.http.get<IncidentDriverOption[]>(`${this.base}/drivers`);
   }
 }

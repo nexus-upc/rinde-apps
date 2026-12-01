@@ -1,94 +1,57 @@
 <section class="incidents-page" aria-labelledby="incidents-title">
-  <app-page-header
-    title="Incidencias"
-    titleId="incidents-title"
-    description="Seguimiento, atención y cierre documentado de incidencias reportadas en ruta."
-    [count]="store.state() === 'ready' ? store.countLabel() : ''"
-  >
-    <button
-      uiButton
-      variant="secondary"
-      type="button"
-      [disabled]="store.state() === 'loading'"
-      (click)="store.loadIncidents()"
-    >
-      Actualizar
-    </button>
-  </app-page-header>
-
-  <form class="filters-card" (submit)="applyFilters($event)" novalidate aria-label="Filtros de incidencias">
-    <div class="filters-card__grid">
-      <div class="field">
-        <label class="field__label" for="incident-status-filter">Estado</label>
-        <select
-          id="incident-status-filter"
-          name="statusFilter"
-          class="field__select"
-          [value]="statusInput()"
-          (change)="onStatusSelected($event)"
-        >
-          @for (option of statusOptions; track option.value) {
-            <option [value]="option.value">{{ option.label }}</option>
-          }
-        </select>
-      </div>
-
-      <div class="field">
-        <label class="field__label" for="incident-trip-filter">Viaje (opcional)</label>
-        <input
-          id="incident-trip-filter"
-          name="tripIdFilter"
-          type="text"
-          class="field__input mono"
-          list="incident-trips-options"
-          placeholder="Todos los viajes o UUID"
-          [value]="tripIdInput()"
-          (input)="onTripIdInput($event)"
-        />
-        <datalist id="incident-trips-options">
-          @for (trip of store.trips(); track trip.id) {
-            <option [value]="trip.id">{{ trip.code }} · {{ trip.origin }} → {{ trip.destination }}</option>
-          }
-        </datalist>
-      </div>
-
-      <div class="field">
-        <label class="field__label" for="incident-vehicle-filter">Vehículo (opcional)</label>
-        <input
-          id="incident-vehicle-filter"
-          name="vehicleIdFilter"
-          type="text"
-          class="field__input mono"
-          list="incident-vehicles-options"
-          placeholder="Todos los vehículos o UUID"
-          [value]="vehicleIdInput()"
-          (input)="onVehicleIdInput($event)"
-        />
-        <datalist id="incident-vehicles-options">
-          @for (vehicle of store.vehicles(); track vehicle.id) {
-            <option [value]="vehicle.id">
-              {{ vehicle.plateNumber }} · {{ vehicle.brand }} {{ vehicle.model }}
-            </option>
-          }
-        </datalist>
-      </div>
-
-      <div class="filters-card__actions">
-        <button uiButton variant="primary" type="submit" [disabled]="store.state() === 'loading'">
-          Filtrar
-        </button>
-        <button
-          uiButton
-          variant="secondary"
-          type="button"
-          [disabled]="store.state() === 'loading'"
-          (click)="clearFilters()"
-        >
-          Limpiar
-        </button>
-      </div>
+  <header class="incidents-head">
+    <div class="incidents-head__titles">
+      <h1 id="incidents-title" class="incidents-head__title">Incidencias</h1>
+      @if (store.state() === 'ready') {
+        <span class="incidents-head__summary">{{ summaryLabel() }}</span>
+      }
     </div>
-  </form>
+
+    <div class="segmented" role="group" aria-label="Estado de la incidencia">
+      @for (option of modeOptions; track option.value) {
+        <button
+          type="button"
+          class="segmented__item"
+          [attr.aria-pressed]="mode() === option.value"
+          [disabled]="store.state() === 'loading'"
+          (click)="onModeSelected(option.value)"
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
+  </header>
+
+  @if (store.tripIdFilter() || store.vehicleIdFilter()) {
+    <div class="filter-chips">
+      @if (store.tripIdFilter()) {
+        <span class="filter-chip">
+          Filtrado por viaje
+          <button
+            type="button"
+            class="filter-chip__remove"
+            [disabled]="store.state() === 'loading'"
+            (click)="removeFilter('trip')"
+          >
+            Quitar filtro
+          </button>
+        </span>
+      }
+      @if (store.vehicleIdFilter()) {
+        <span class="filter-chip">
+          Filtrado por vehículo
+          <button
+            type="button"
+            class="filter-chip__remove"
+            [disabled]="store.state() === 'loading'"
+            (click)="removeFilter('vehicle')"
+          >
+            Quitar filtro
+          </button>
+        </span>
+      }
+    </div>
+  }
 
   @if (store.statusAction.error(); as statusError) {
     <p class="form-alert" role="alert">{{ statusError }}</p>
@@ -111,28 +74,32 @@
       />
     }
     @case ('ready') {
-      <app-incident-list
-        [incidents]="store.incidents()"
-        [tripLabels]="store.tripLabels()"
-        [vehicleLabels]="store.vehicleLabels()"
-        [busy]="store.statusAction.pending() || store.closeAction.pending()"
-        (selectIncident)="onSelectIncident($event)"
-        (moveToInProgress)="store.moveToInProgress($event)"
-        (requestClose)="store.openCloseModal($event)"
-      />
+      <div class="incidents-grid">
+        <section class="incidents-grid__list" aria-label="Incidencias">
+          <app-incident-list
+            [openIncidents]="openItems()"
+            [closedIncidents]="closedItems()"
+            [selectedId]="activeIncident()?.id ?? null"
+            [tripLabels]="store.tripLabels()"
+            [vehicleLabels]="store.vehicleLabels()"
+            [driverNames]="store.driverNames()"
+            (selectIncident)="onSelectIncident($event)"
+          />
+        </section>
+
+        <app-incident-detail-panel
+          [incident]="activeIncident()"
+          [tripLabels]="store.tripLabels()"
+          [vehicleLabels]="store.vehicleLabels()"
+          [driverNames]="store.driverNames()"
+          [busy]="store.statusAction.pending() || store.closeAction.pending()"
+          [error]="store.detailAction.error() ?? store.statusAction.error()"
+          (moveToInProgress)="store.moveToInProgress($event)"
+          (requestClose)="store.openCloseModal($event)"
+        />
+      </div>
     }
   }
-
-  <app-incident-detail-modal
-    [incident]="store.selectedIncident()"
-    [tripLabels]="store.tripLabels()"
-    [vehicleLabels]="store.vehicleLabels()"
-    [busy]="store.statusAction.pending() || store.closeAction.pending()"
-    [error]="store.detailAction.error() ?? store.statusAction.error()"
-    (closeModal)="store.closeDetail()"
-    (moveToInProgress)="store.moveToInProgress($event)"
-    (requestClose)="store.openCloseModal($event)"
-  />
 
   <app-incident-close-modal
     [incident]="store.closingIncident()"

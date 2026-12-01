@@ -3,20 +3,11 @@
   aria-labelledby="subscription-title"
   [attr.aria-busy]="store.state() === 'loading' || store.busy() || null"
 >
-  <app-page-header
-    title="Suscripción"
-    titleId="subscription-title"
-    description="El plan y la vigencia de tu empresa."
-  >
-    <button
-      class="text-link subscription__link"
-      type="button"
-      (click)="store.load()"
-      [disabled]="store.state() === 'loading' || store.busy()"
-    >
-      Actualizar
-    </button>
-  </app-page-header>
+  <header class="subscription__head">
+    <h1 id="subscription-title">Suscripción</h1>
+    <span>El plan y la vigencia de tu empresa</span>
+  </header>
+
   @switch (store.state()) {
     @case ('loading') {
       <div class="subscription__loading" role="status">
@@ -48,65 +39,85 @@
       </app-state-panel>
     }
     @case ('ready') {
-      @if (store.subscription(); as current) {
-        <app-subscription-summary [subscription]="current" />
-      } @else {
-        <div class="subscription__intro">
-          <h2>Elige un plan para empezar</h2>
-          <p>
-            Selecciona la capacidad que necesita tu flota. Podrás revisar el importe antes de
-            confirmar.
-          </p>
-        </div>
-      }
-      @if (store.review(); as review) {
-        <app-checkout-review
-          [payment]="review.payment"
-          [plan]="review.plan"
-          [busy]="store.busy()"
-          [error]="store.actionError()"
-          (decision)="store.simulate($event)"
-          (back)="store.closeCheckout()"
-        />
-      } @else {
-        @if (store.plans().length > 0) {
-          <app-plan-selector
-            [plans]="store.plans()"
-            [selectedId]="store.selected()?.planId ?? null"
-            [busy]="store.busy()"
-            [pending]="store.pending()"
-            (planSelected)="store.select($event)"
-          />
-        } @else if (!store.subscription()) {
-          <app-state-panel
-            title="No hay planes disponibles"
-            message="Vuelve a consultar más tarde para elegir tu suscripción."
-          />
-        }
-        @if (store.selected()) {
-          <div class="subscription__footer">
-            <p>
-              {{
-                store.pending()
-                  ? 'La selección está guardada. Continúa con el pago pendiente.'
-                  : 'Puedes revisar el pago antes de confirmarlo.'
-              }}
-            </p>
-            @if (store.actionError()) {
-              <p class="subscription__error" role="alert">{{ store.actionError() }}</p>
+      <div class="subscription__grid">
+        <div class="subscription__choice">
+          @if (store.review(); as review) {
+            <app-checkout-review
+              [payment]="review.payment"
+              [plan]="review.plan"
+              [busy]="store.busy()"
+              [error]="store.actionError()"
+              (decision)="store.simulate($event)"
+              (back)="store.closeCheckout()"
+            />
+          } @else {
+            @if (store.plans().length > 0) {
+              <app-plan-selector
+                [plans]="store.plans()"
+                [selectedId]="store.selected()?.planId ?? null"
+                [busy]="store.busy()"
+                [pending]="store.pending()"
+                (planSelected)="store.select($event)"
+              />
+            } @else if (!store.subscription()) {
+              <app-state-panel
+                title="No hay planes disponibles"
+                message="Vuelve a consultar más tarde para elegir tu suscripción."
+              />
             }
+            @if (store.selected()) {
+              <p class="subscription__hint">
+                {{
+                  store.pending()
+                    ? 'La selección está guardada. Continúa con el pago pendiente.'
+                    : 'Puedes revisar el pago antes de confirmarlo.'
+                }}
+              </p>
+              @if (store.actionError()) {
+                <p class="subscription__error" role="alert">{{ store.actionError() }}</p>
+              }
+            }
+          }
+        </div>
+
+        <aside class="subscription__panel" aria-label="Plan actual">
+          @if (store.subscription(); as current) {
+            <app-subscription-summary [subscription]="current" />
+          } @else {
+            <div class="subscription__intro">
+              <h2>Elige un plan para empezar</h2>
+              <p>
+                Selecciona la capacidad que necesita tu flota. Podrás revisar el importe antes de
+                confirmar.
+              </p>
+            </div>
+          }
+          <div class="subscription__actions">
             <button
               uiButton
+              variant="white"
               type="button"
-              (click)="store.preparePayment()"
-              [disabled]="store.busy()"
-              [loading]="store.busy()"
+              class="subscription__action"
+              (click)="store.load()"
+              [disabled]="store.state() === 'loading' || store.busy()"
             >
-              {{ store.actionLabel() }}
+              Actualizar
             </button>
+            @if (store.selected() && !store.review()) {
+              <button
+                uiButton
+                type="button"
+                class="subscription__action"
+                (click)="store.preparePayment()"
+                [disabled]="store.busy()"
+                [loading]="store.busy()"
+              >
+                {{ store.actionLabel() }}
+              </button>
+            }
           </div>
-        }
-      }
+        </aside>
+      </div>
     }
   }
 </section>

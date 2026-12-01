@@ -1,10 +1,14 @@
 <section class="subscription__current" aria-label="Tu suscripción actual">
-  <div class="subscription__current-title">
-    <h2>{{ subscription().plan.name }}</h2>
+  <div class="subscription__current-head">
+    <div class="subscription__current-titles">
+      <span>Plan actual</span>
+      <h2>{{ subscription().plan.name }}</h2>
+    </div>
     <span class="subscription__status" [class.is-active]="subscription().status === 'ACTIVE'">{{
       labels[subscription().status]
     }}</span>
   </div>
+
   <dl class="subscription__details">
     <div>
       <dt>Importe mensual</dt>
@@ -15,10 +19,38 @@
       <dd>Hasta {{ subscription().plan.unitLimit }} vehículos</dd>
     </div>
     <div>
-      <dt>Vencimiento</dt>
+      <dt>Vence</dt>
       <dd>{{ date(subscription().expiresAt) }}</dd>
     </div>
+    @if (subscription().latestPaymentStatus; as payment) {
+      <div>
+        <dt>Último pago</dt>
+        <dd>{{ paymentLabels[payment] }}</dd>
+      </div>
+    }
   </dl>
+
+  @if (validity(); as validity) {
+    <div class="subscription__validity">
+      <div class="subscription__validity-text">
+        <span>Vigencia del periodo</span>
+        <span>
+          {{ validity.days }} {{ validity.days === 1 ? 'día restante' : 'días restantes' }}
+        </span>
+      </div>
+      <div
+        class="subscription__bar"
+        role="progressbar"
+        aria-label="Vigencia restante del periodo"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        [attr.aria-valuenow]="validity.percent"
+      >
+        <span [style.width.%]="validity.percent"></span>
+      </div>
+    </div>
+  }
+
   @if (subscription().renewalNotice) {
     <p class="subscription__notice">
       Tu suscripción está por vencer. Puedes renovarla para mantener el acceso.
