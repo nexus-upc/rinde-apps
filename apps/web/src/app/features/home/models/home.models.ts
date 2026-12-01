@@ -33,19 +33,6 @@ export interface FleetDriver {
   readonly fullName: string;
 }
 
-/** Estado de los tres hitos iniciales para una empresa nueva (S4-29). */
-export interface OnboardingProgress {
-  readonly visible: boolean;
-  readonly completedCount: number;
-  readonly hasVehicle: boolean;
-  readonly hasDriver: boolean;
-  readonly hasTrip: boolean;
-  readonly firstPlate: string | null;
-  readonly firstDriver: string | null;
-  readonly vehicleCount: number;
-  readonly driverCount: number;
-}
-
 /** Última ubicación de un viaje en ruta (C11); sin puntos, las coordenadas llegan en null. */
 export interface TripLocation {
   readonly tripId: string;
