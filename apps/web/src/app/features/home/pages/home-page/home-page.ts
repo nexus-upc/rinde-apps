@@ -2,11 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TripPeekService } from '@core/navigation/trip-peek.service';
+import { ArcMorph } from '@shared/ui/arc-morph/arc-morph';
 import { StatePanel } from '@shared/ui/state-panel/state-panel';
 import { fromEvent } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { TripSummary } from '../../models/home.models';
 import { HomeStore } from '../../state/home.store';
+import { ChartsPeriod, DashboardChartsView } from '../../ui/dashboard-charts/dashboard-charts';
 import { MapTruck, TruckMap } from '@shared/ui/truck-map/truck-map';
 
 const dayFormat = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short' });
@@ -25,7 +27,7 @@ const INCIDENT_TYPES: Record<string, string> = {
 @Component({
   selector: 'app-home-page',
   providers: [HomeStore],
-  imports: [RouterLink, StatePanel, TruckMap],
+  imports: [ArcMorph, DashboardChartsView, RouterLink, StatePanel, TruckMap],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,6 +39,30 @@ export class HomePage {
   protected readonly store = inject(HomeStore);
   protected readonly todayLabel = longFormat.format(new Date()).replace(',', '');
   protected readonly selectedTripId = signal<string | null>(null);
+  protected readonly chartsOpen = signal(false);
+  protected readonly chartsPeriod = signal<ChartsPeriod>('month');
+
+  protected openCharts(): void {
+    this.setChartsPeriod(this.chartsPeriod());
+    this.chartsOpen.set(true);
+  }
+
+  /** Este mes, el mes anterior o los últimos tres meses, siempre hasta un día cerrado. */
+  protected setChartsPeriod(period: ChartsPeriod): void {
+    this.chartsPeriod.set(period);
+    const today = new Date();
+    const iso = (date: Date) =>
+      `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    const year = today.getFullYear();
+    const month = today.getMonth();
+    if (period === 'previous') {
+      this.store.loadCharts(iso(new Date(year, month - 1, 1)), iso(new Date(year, month, 0)));
+    } else if (period === 'quarter') {
+      this.store.loadCharts(iso(new Date(year, month - 2, 1)), iso(today));
+    } else {
+      this.store.loadCharts(iso(new Date(year, month, 1)), iso(today));
+    }
+  }
 
   protected readonly trucks = computed<readonly MapTruck[]>(() => {
     const incidentTrips = new Set(this.store.incidents().map((item) => item.tripId));

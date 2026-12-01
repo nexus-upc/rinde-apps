@@ -1,0 +1,146 @@
+// Gráficos del panel en su tarjeta: cabecera con periodo y un panel gris con cajas blancas.
+.charts {
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: 20px;
+  padding: 28px 32px 32px;
+}
+
+.charts__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.charts__title {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 32px;
+  }
+
+  span {
+    color: var(--arc-muted);
+    font-size: 14px;
+  }
+}
+
+.charts__periods {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 22px;
+  background: var(--arc-surface);
+}
+
+.charts__period {
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--arc-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+
+  &.is-active {
+    background: var(--arc-bg);
+    color: var(--arc-ink);
+    font-weight: 500;
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--arc-ink) 12%, transparent);
+  }
+}
+
+.charts__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: 16px;
+  border-radius: 24px;
+  background: var(--arc-surface);
+}
+
+.charts__box {
+  min-width: 0;
+  padding: 20px 24px;
+  border-radius: 20px;
+  background: var(--arc-bg);
+
+  &.is-wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.charts__skeleton {
+  height: 240px;
+  border-radius: 20px;
+  background: var(--arc-bg);
+
+  &.is-wide {
+    grid-column: 1 / -1;
+    height: 160px;
+  }
+}
+
+.charts__partial,
+.charts__note {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 16px;
+  font-size: 14px;
+}
+
+.charts__partial {
+  background: var(--arc-wait-bg);
+  color: var(--arc-wait-ink);
+}
+
+.charts__note {
+  background: var(--arc-surface);
+  color: var(--arc-muted);
+}
+
+.charts__message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 48px 16px;
+  color: var(--arc-muted);
+
+  p {
+    margin: 0;
+  }
+}
+
+.charts__retry {
+  height: 40px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--arc-fill);
+  color: var(--arc-on-fill);
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  .charts__grid {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 8px;
+  }
+
+  .charts {
+    padding: 20px 16px 24px;
+  }
+}

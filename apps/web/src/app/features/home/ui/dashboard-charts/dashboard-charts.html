@@ -1,0 +1,87 @@
+<section class="charts" aria-labelledby="charts-title">
+  <header class="charts__head">
+    <div class="charts__title">
+      <h2 id="charts-title">Gráficos de la operación</h2>
+      <span>Gastos aprobados en soles y viajes por fecha de salida.</span>
+    </div>
+    <div class="charts__periods" role="radiogroup" aria-label="Periodo de los gráficos">
+      @for (item of periods; track item.value) {
+        <button
+          type="button"
+          role="radio"
+          class="charts__period arc-tap"
+          [class.is-active]="period() === item.value"
+          [attr.aria-checked]="period() === item.value"
+          (click)="periodChange.emit(item.value)"
+        >
+          {{ item.label }}
+        </button>
+      }
+    </div>
+  </header>
+
+  @switch (state()) {
+    @case ('error') {
+      <div class="charts__message" role="alert">
+        <p>No pudimos traer los gráficos.</p>
+        <button type="button" class="charts__retry arc-tap" (click)="retry.emit()">
+          Reintentar
+        </button>
+      </div>
+    }
+    @case ('loading') {
+      <div class="charts__grid" role="status">
+        <span class="charts__skeleton"></span>
+        <span class="charts__skeleton"></span>
+        <span class="charts__skeleton is-wide"></span>
+        <span class="visually-hidden">Cargando gráficos</span>
+      </div>
+    }
+    @default {
+      @if (charts()?.partial) {
+        <p class="charts__partial" role="status">
+          No pudimos consultar {{ partialLabel() }}. El resto está al día.
+        </p>
+      }
+      @if (charts()?.excludedCurrencies?.length) {
+        <p class="charts__note">
+          No se suman gastos en {{ charts()?.excludedCurrencies?.join(', ') }}.
+        </p>
+      }
+      <div class="charts__grid">
+        <div class="charts__box">
+          <app-donut-chart
+            title="Gasto por categoría"
+            [items]="byCategory()"
+            centerLabel="Total"
+            [centerValue]="total()"
+            labelHeader="Categoría"
+            valueHeader="Monto"
+            emptyTitle="Sin gastos aprobados"
+            emptyMessage="Todavía no hay gastos aprobados en este periodo."
+          />
+        </div>
+        <div class="charts__box">
+          <app-horizontal-bar-chart
+            title="Viajes por estado"
+            [items]="byStatus()"
+            labelHeader="Estado"
+            valueHeader="Viajes"
+            emptyTitle="Sin viajes"
+            emptyMessage="No hay viajes con salida en este periodo."
+          />
+        </div>
+        <div class="charts__box is-wide">
+          <app-horizontal-bar-chart
+            title="Gasto por vehículo"
+            [items]="byVehicle()"
+            labelHeader="Vehículo"
+            valueHeader="Monto"
+            emptyTitle="Sin gastos por vehículo"
+            emptyMessage="Los gastos aprobados aparecen aquí por la unidad del viaje."
+          />
+        </div>
+      </div>
+    }
+  }
+</section>
