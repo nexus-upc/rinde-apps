@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { DemoMail, MAIL_PURPOSE_LABELS, MAIL_STATE_LABELS } from '../models/mailbox.models';
+import { DemoMail } from '../models/mailbox.models';
 export interface MailSelection {
   readonly id: string;
   readonly trigger: HTMLButtonElement;
@@ -15,23 +15,20 @@ export interface MailSelection {
           type="button"
           class="mail-row"
           [class.is-selected]="selected() === mail.id"
-          [class.is-unread]="!mail.readAt"
           [attr.aria-pressed]="selected() === mail.id"
           [disabled]="disabled()"
           (click)="choose.emit({ id: mail.id, trigger })"
         >
-          <span class="mail-row__type"
-            >{{ purposes[mail.purpose] }}
-            @if (!mail.readAt) {
-              <span class="mail-row__unread">Sin leer</span>
-            }
+          <span class="mail-row__top">
+            <span class="mail-row__subject">{{ mail.subject }}</span>
+            <span class="mail-row__side">
+              @if (!mail.readAt) {
+                <span class="mail-row__unread">Sin leer</span>
+              }
+              <time>{{ date(mail.createdAt) }}</time>
+            </span>
           </span>
-          <span class="mail-row__subject">{{ mail.subject }}</span>
-          <span class="mail-row__recipient">{{ mail.recipient }}</span>
-          <span class="mail-row__meta"
-            ><span>{{ states[mail.state] }}</span
-            ><time>{{ date(mail.createdAt) }}</time></span
-          >
+          <span class="mail-row__recipient">Para {{ mail.recipient }}</span>
         </button>
       </li>
     }
@@ -43,8 +40,6 @@ export class MailList {
   readonly selected = input<string | null>(null);
   readonly disabled = input(false);
   readonly choose = output<MailSelection>();
-  protected readonly purposes = MAIL_PURPOSE_LABELS;
-  protected readonly states = MAIL_STATE_LABELS;
   protected date(value: string) {
     return new Intl.DateTimeFormat('es-PE', {
       day: 'numeric',

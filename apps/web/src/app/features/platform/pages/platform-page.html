@@ -2,12 +2,7 @@
   class="platform-page"
   [attr.aria-busy]="store.request.pending() || store.mutation.pending() || null"
 >
-  <app-page-header
-    [title]="title"
-    [description]="
-      section === 'overview' ? 'Empresas, catálogo y facturación de la plataforma.' : ''
-    "
-  >
+  <app-page-header [title]="title" [count]="summary()" [description]="description">
     @if (section === 'plans' && !creating() && !selectedPlan()) {
       <button
         #createTrigger
@@ -20,6 +15,7 @@
       </button>
     }
   </app-page-header>
+
   @if (section === 'companies') {
     <form class="platform-search" (ngSubmit)="search()">
       <label for="company-search">Buscar por empresa o RUC</label>
@@ -50,7 +46,7 @@
     </p>
   }
   @if (section === 'audit') {
-    <div class="platform-tabs segmented" role="group" aria-label="Origen de auditoría">
+    <div class="segmented" role="group" aria-label="Origen de auditoría">
       <button
         class="segmented__item"
         type="button"
@@ -112,6 +108,7 @@
       (cancel)="close()"
     />
   }
+
   @if (store.request.pending()) {
     <p class="platform-loading" role="status">Cargando {{ title.toLowerCase() }}...</p>
   }
@@ -124,70 +121,53 @@
       (action)="store.load()"
     />
   } @else if (section === 'overview') {
-    @if (store.overview(); as overview) {
-      <div class="platform-overview">
-        <section>
-          <h2>Empresas</h2>
-          <dl>
-            <div>
-              <dt>Registradas</dt>
-              <dd>{{ overview.identity.companies }}</dd>
-            </div>
-            <div>
-              <dt>Acceso suspendido</dt>
-              <dd>{{ overview.identity.suspendedCompanies }}</dd>
-            </div>
-            <div>
-              <dt>Usuarios de empresa</dt>
-              <dd>{{ overview.identity.companyUsers }}</dd>
-            </div>
-          </dl>
-          <a class="text-link" routerLink="/platform/companies">Gestionar empresas</a>
-        </section>
-        <section>
-          <h2>Suscripciones</h2>
-          <dl>
-            <div>
-              <dt>Registradas</dt>
-              <dd>{{ overview.billing.subscriptions }}</dd>
-            </div>
-            <div>
-              <dt>Pendientes de pago</dt>
-              <dd>{{ overview.billing.pendingSubscriptions }}</dd>
-            </div>
-            <div>
-              <dt>Planes disponibles</dt>
-              <dd>{{ overview.billing.activePlans }}</dd>
-            </div>
-          </dl>
-          <a class="text-link" routerLink="/platform/subscriptions">Ver suscripciones</a>
-        </section>
-        <section class="platform-overview__payments">
-          <h2>Pagos de prueba</h2>
-          <p>Actividad del entorno simulado, sin cobros bancarios.</p>
-          <dl>
-            <div>
-              <dt>Confirmados</dt>
-              <dd>{{ overview.billing.confirmedPayments }}</dd>
-            </div>
-            <div>
-              <dt>Total confirmado de prueba</dt>
-              <dd>{{ money(overview.billing.confirmedAmount) }}</dd>
-            </div>
-          </dl>
-          <a class="text-link" routerLink="/platform/payments">Revisar pagos de prueba</a>
-        </section>
-      </div>
-    }
+    <app-platform-overview
+      [overview]="store.overview()"
+      [monthly]="store.monthly()"
+      [monthlyPending]="store.monthlyRequest.pending()"
+      [monthlyError]="store.monthlyRequest.error()"
+      [attention]="store.attention()"
+      [attentionPending]="store.attentionRequest.pending()"
+      [attentionError]="store.attentionRequest.error()"
+      (retryMonthly)="store.loadMonthly()"
+      (retryAttention)="store.loadAttention()"
+    />
   } @else if (store.ready()) {
-    @if (rows().length) {
-      <app-platform-rows
-        [rows]="rows()"
-        [disabled]="
-          store.mutation.pending() || !!selectedCompany() || !!selectedPlan() || creating()
-        "
-        (choose)="choose($event)"
-      />
+    @if (hasItems()) {
+      @if (section === 'plans') {
+        <ul class="plan-grid" aria-label="Catálogo de planes">
+          @for (plan of store.plans(); track plan.planId) {
+            <li class="plan-card" [class.plan-card--retired]="!plan.active">
+              <div class="plan-card__head">
+                <h2>{{ plan.name }}</h2>
+                <span class="plan-card__status" [class.plan-card__status--on]="plan.active">
+                  {{ plan.active ? 'Publicado' : 'Retirado' }}
+                </span>
+              </div>
+              <p class="plan-card__price">
+                {{ money(plan.monthlyPrice) }}<span> al mes</span>
+              </p>
+              <p class="plan-card__limit">Hasta {{ plan.unitLimit }} unidades</p>
+              <button
+                type="button"
+                class="plan-card__action"
+                [disabled]="locked()"
+                (click)="choosePlan(plan.planId, $event)"
+              >
+                {{ plan.active ? 'Retirar del catálogo' : 'Volver a publicar' }}
+              </button>
+            </li>
+          }
+        </ul>
+      } @else if (table; as layout) {
+        <app-platform-rows
+          [headers]="layout.headers"
+          [columns]="layout.columns"
+          [rows]="rows()"
+          [disabled]="locked()"
+          (choose)="choose($event)"
+        />
+      }
       <nav class="platform-pagination" aria-label="Paginación">
         <button
           uiButton
@@ -200,7 +180,7 @@
         </button>
         <span
           >{{ store.pagination().page * store.pagination().size + 1 }} a
-          {{ store.pagination().page * store.pagination().size + rows().length }} de
+          {{ store.pagination().page * store.pagination().size + pageCount() }} de
           {{ store.pagination().total }}</span
         >
         <button

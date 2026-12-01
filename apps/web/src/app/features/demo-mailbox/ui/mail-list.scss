@@ -1,3 +1,4 @@
+// Filas grises del lienzo: asunto y hora arriba, destinatario abajo; la fila elegida lleva el marco.
 .mail-list {
   list-style: none;
   padding: 0;
@@ -5,49 +6,79 @@
   display: grid;
   gap: 8px;
 }
+
 li {
   min-width: 0;
 }
+
 .mail-row {
+  box-sizing: border-box;
   width: 100%;
   min-width: 0;
   min-height: 44px;
   border: 0;
-  text-align: left;
-  padding: 16px;
-  border-radius: var(--arc-radius-row);
+  padding: 12px 16px;
+  border-radius: 16px;
   background: var(--arc-surface);
   color: var(--arc-ink);
-  display: grid;
-  gap: 8px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
-.mail-row:hover:not(:disabled),
-.mail-row.is-selected {
+
+.mail-row:hover:not(:disabled) {
   background: var(--arc-border);
 }
-.mail-row__type,
-.mail-row__meta {
+
+.mail-row:disabled {
+  cursor: default;
+}
+
+.mail-row.is-selected {
+  box-shadow: inset 0 0 0 2px var(--arc-ink);
+}
+
+.mail-row__top {
   display: flex;
-  flex-wrap: wrap;
   justify-content: space-between;
+  align-items: baseline;
   gap: 8px;
+  min-width: 0;
+}
+
+.mail-row__subject {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mail-row__side {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+  color: var(--arc-muted);
   font-size: 12px;
   line-height: 16px;
-  color: var(--arc-muted);
+  font-variant-numeric: tabular-nums;
 }
-.mail-row__subject {
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-.mail-row__recipient {
-  overflow-wrap: anywhere;
-  color: var(--arc-muted);
-  font-size: 14px;
-  line-height: 20px;
-}
+
 .mail-row__unread {
   color: var(--arc-ink);
+  font-weight: 500;
 }
-.mail-row__meta time {
-  font-variant-numeric: tabular-nums;
+
+.mail-row__recipient {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--arc-subtle);
+  font-size: 12px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
