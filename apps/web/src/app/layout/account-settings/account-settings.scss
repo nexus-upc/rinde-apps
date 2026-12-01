@@ -284,33 +284,6 @@
   font-weight: 500;
 }
 
-.settings__facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
-
-  div {
-    display: grid;
-    gap: 4px;
-    padding: 16px 18px;
-    border-radius: 16px;
-    background: var(--arc-surface-soft);
-  }
-
-  dt {
-    color: var(--arc-subtle);
-    font-size: 12px;
-  }
-
-  dd {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 500;
-    overflow-wrap: anywhere;
-  }
-}
-
 .settings__note {
   margin: 0;
   color: var(--arc-subtle);
@@ -393,7 +366,11 @@
     flex-wrap: wrap;
   }
 
-  .settings__facts {
-    grid-template-columns: minmax(0, 1fr);
+  .settings__head {
+    padding: 20px 16px 0;
+  }
+
+  .settings__pane {
+    padding: 8px 16px 20px;
   }
 }

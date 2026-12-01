@@ -68,6 +68,14 @@ export class ShellLayout {
   protected readonly user = this.auth.user;
   protected readonly roleLabel = this.auth.roleLabel;
   protected readonly profile = inject(SessionProfileStore).profile;
+  private readonly savedFullName = signal<string | null>(null);
+  private readonly savedCompanyName = signal<string | null>(null);
+  protected readonly displayFullName = computed(
+    () => this.savedFullName() ?? this.profile()?.fullName,
+  );
+  protected readonly displayCompanyName = computed(
+    () => this.savedCompanyName() ?? this.profile()?.tenant?.tradeName ?? 'Tu empresa',
+  );
   protected readonly showNotifications = computed(() =>
     OPERATION_ROLES.includes(this.user()?.role ?? ''),
   );
@@ -79,7 +87,7 @@ export class ShellLayout {
   protected readonly settingsFrom = signal<DOMRect | null>(null);
   protected readonly accountElement = () => this.accountButton()?.nativeElement ?? null;
   protected readonly initials = computed(() =>
-    initialsOf(this.profile()?.fullName, this.user()?.email),
+    initialsOf(this.displayFullName(), this.user()?.email),
   );
   protected readonly groups = computed<readonly NavGroup[]>(() => {
     const today: NavGroup = {
@@ -145,9 +153,19 @@ export class ShellLayout {
     }
   }
 
+  protected onFullNameUpdated(fullName: string): void {
+    this.savedFullName.set(fullName);
+  }
+
+  protected onCompanyTradeNameUpdated(tradeName: string): void {
+    this.savedCompanyName.set(tradeName);
+  }
+
   protected signOut(): void {
     this.menuOpen.set(false);
     this.settingsOpen.set(false);
+    this.savedFullName.set(null);
+    this.savedCompanyName.set(null);
     this.auth.signOut();
     this.toasts.clear();
     void this.router.navigateByUrl('/sign-in');
