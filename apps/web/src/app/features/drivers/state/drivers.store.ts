@@ -1,11 +1,15 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RequestAction } from '@core/async/request-action';
 import { ToastService } from '@core/feedback/toast.service';
 import { DriversApi } from '../data-access/drivers-api';
 import {
   CreateDriverPayload,
   Driver,
+  DriverActivity,
   DriverEligibility,
+  DriverTrip,
+  DriverTripLocation,
   DriverUserAccount,
 } from '../models/driver.models';
 
@@ -36,7 +40,34 @@ export class DriversStore {
   readonly error = this.loadAction.error;
   readonly creating = this.creatingState.asReadonly();
 
+  private readonly tripsState = signal<readonly DriverTrip[] | null>(null);
+  private readonly locationsState = signal<readonly DriverTripLocation[]>([]);
+
   readonly selectedDriver = this.selectedDriverState.asReadonly();
+  /** Viaje actual, viajes del mes y últimos viajes del conductor abierto; null si Trip no respondió. */
+  readonly selectedActivity = computed<DriverActivity | null>(() => {
+    const driver = this.selectedDriverState();
+    const trips = this.tripsState();
+    if (!driver || !trips) return null;
+    const own = trips
+      .filter((trip) => trip.driverId === driver.id)
+      .sort((a, b) => b.departureDate.localeCompare(a.departureDate));
+    const current = own.find((trip) => trip.status === 'IN_ROUTE') ?? null;
+    const month = new Date().toISOString().slice(0, 7);
+    const location = current
+      ? this.locationsState().find((item) => item.tripId === current.id)
+      : undefined;
+    return {
+      current,
+      currentPosition:
+        location?.latitude != null && location.longitude != null
+          ? [location.longitude, location.latitude]
+          : null,
+      currentRecordedAt: location?.recordedAt ?? null,
+      monthCount: own.filter((trip) => trip.departureDate.startsWith(month)).length,
+      recent: own.filter((trip) => trip !== current).slice(0, 3),
+    };
+  });
   readonly selectedEligibility = this.selectedEligibilityState.asReadonly();
   readonly eligibilityLoadState = this.eligibilityState.asReadonly();
   readonly eligibilityError = this.eligibilityAction.error;
@@ -98,6 +129,7 @@ export class DriversStore {
 
   openDriverDetail(driver: Driver): void {
     this.selectedDriverState.set(driver);
+    this.loadActivity();
     this.selectedEligibilityState.set(null);
     this.eligibilityState.set('loading');
 
@@ -111,6 +143,24 @@ export class DriversStore {
       },
       errorMessage: 'Estado de elegibilidad no disponible.',
     });
+  }
+
+  /** Viajes y ubicaciones para la ficha; si fallan, la ficha muestra solo los datos del conductor. */
+  private loadActivity(): void {
+    this.api
+      .getTrips()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (trips) => this.tripsState.set(trips),
+        error: () => this.tripsState.set(null),
+      });
+    this.api
+      .getLatestLocations()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (locations) => this.locationsState.set(locations),
+        error: () => this.locationsState.set([]),
+      });
   }
 
   closeDriverDetail(): void {

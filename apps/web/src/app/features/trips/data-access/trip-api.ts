@@ -12,6 +12,7 @@ import {
   TripConsolidatedSummary,
   TripDetail,
   TripExpense,
+  TripLocation,
   TripFilters,
   TripSummary,
   VehicleSummary,
@@ -62,6 +63,10 @@ export class TripApi {
       `${this.base}/trips/${encodeURIComponent(id)}/assignment`,
       payload,
     );
+  }
+
+  getLatestLocations(): Observable<TripLocation[]> {
+    return this.http.get<TripLocation[]>(`${this.base}/trips/locations/latest`);
   }
 
   getTripAdvances(tripId: string): Observable<TripAdvance[]> {

@@ -22,21 +22,27 @@ export interface MapTruck {
   readonly alert: boolean;
 }
 
+/** Ruta de un viaje: origen y destino como [longitud, latitud]. */
+export interface MapRoute {
+  readonly from: readonly [number, number];
+  readonly to: readonly [number, number];
+}
+
 /** Estilo claro y gratuito de OpenFreeMap, sin clave. */
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
 const PERU_CENTER: [number, number] = [-76.5, -10.2];
 
-/** Mapa de los camiones en ruta (US47) con MapLibre, cargado solo cuando se abre el panel. */
+/** Mapa de camiones en ruta (US47) con MapLibre; lo usan el panel y la ficha del viaje. */
 @Component({
-  selector: 'app-home-map',
+  selector: 'app-truck-map',
   template: `
-    <div #host class="home-map__canvas" [class.is-ready]="ready()"></div>
+    <div #host class="truck-map__canvas" [class.is-ready]="ready()"></div>
     @if (failed()) {
-      <p class="home-map__fallback" role="status">
+      <p class="truck-map__fallback" role="status">
         No pudimos mostrar el mapa en este navegador. La lista de viajes sigue al día.
       </p>
     }
-    <div class="home-map__zoom">
+    <div class="truck-map__zoom">
       <button type="button" aria-label="Acercar" [disabled]="!ready()" (click)="zoom(1)">
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M5 12h14M12 5v14" />
@@ -48,7 +54,7 @@ const PERU_CENTER: [number, number] = [-76.5, -10.2];
         </svg>
       </button>
     </div>
-    <span class="home-map__credit">
+    <span class="truck-map__credit">
       <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>
       ·
       <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
@@ -56,13 +62,15 @@ const PERU_CENTER: [number, number] = [-76.5, -10.2];
       >
     </span>
   `,
-  styleUrl: './home-map.scss',
+  styleUrl: './truck-map.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class HomeMap {
+export class TruckMap {
   private readonly host = viewChild.required<ElementRef<HTMLDivElement>>('host');
   readonly trucks = input<readonly MapTruck[]>([]);
   readonly selected = input<string | null>(null);
+  /** Línea de origen a destino; sin camiones, el mapa se encuadra en ella. */
+  readonly route = input<MapRoute | null>(null);
   readonly pick = output<string>();
 
   protected readonly ready = signal(false);
@@ -79,7 +87,10 @@ export class HomeMap {
     effect(() => {
       const trucks = this.trucks();
       const selected = this.selected();
-      if (this.ready()) this.draw(trucks, selected);
+      const route = this.route();
+      if (!this.ready()) return;
+      this.drawRoute(route);
+      this.draw(trucks, selected);
     });
   }
 
@@ -113,6 +124,48 @@ export class HomeMap {
       this.map.on('error', () => undefined);
     } catch {
       this.failed.set(true);
+    }
+  }
+
+  private routeMarkers: Marker[] = [];
+
+  /** Traza la ruta como línea y marca origen y destino; encuadra la ruta si no hay camiones. */
+  private drawRoute(route: MapRoute | null): void {
+    const map = this.map;
+    if (!map || !this.markerFactory) return;
+    this.routeMarkers.forEach((marker) => marker.remove());
+    this.routeMarkers = [];
+    if (map.getLayer('route-line')) map.removeLayer('route-line');
+    if (map.getSource('route')) map.removeSource('route');
+    if (!route) return;
+    map.addSource('route', {
+      type: 'geojson',
+      data: {
+        type: 'Feature',
+        properties: {},
+        geometry: { type: 'LineString', coordinates: [[...route.from], [...route.to]] },
+      },
+    });
+    map.addLayer({
+      id: 'route-line',
+      type: 'line',
+      source: 'route',
+      paint: { 'line-color': '#1c1917', 'line-width': 2, 'line-dasharray': [2, 2] },
+    });
+    this.routeMarkers = [route.from, route.to].map((point, index) => {
+      const element = document.createElement('span');
+      element.className = index === 0 ? 'route-pin' : 'route-pin is-end';
+      return this.markerFactory!(element).setLngLat([point[0], point[1]]).addTo(map);
+    });
+    if (!this.trucks().length && !this.fitted) {
+      this.fitted = true;
+      map.fitBounds(
+        [
+          [Math.min(route.from[0], route.to[0]), Math.min(route.from[1], route.to[1])],
+          [Math.max(route.from[0], route.to[0]), Math.max(route.from[1], route.to[1])],
+        ],
+        { padding: 48, maxZoom: 8, duration: 0 },
+      );
     }
   }
 

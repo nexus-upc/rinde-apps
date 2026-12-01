@@ -81,3 +81,19 @@
   outline: 2px solid #ffffff;
   box-shadow: 0 4px 12px color-mix(in srgb, #1c1917 24%, transparent);
 }
+
+// Origen lleno y destino vacío, como la línea de recorrido de la ficha del viaje.
+.route-pin {
+  display: block;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  margin-left: -6px;
+  border: 2px solid var(--arc-ink);
+  border-radius: 50%;
+  background: var(--arc-ink);
+
+  &.is-end {
+    background: var(--arc-bg);
+  }
+}

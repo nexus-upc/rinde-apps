@@ -2,12 +2,66 @@
   #dialog
   class="ui-morph"
   [style.--ui-morph-width.px]="width()"
-  [attr.aria-label]="title() || null"
+  [attr.aria-label]="title() || label() || null"
   (click)="onBackdrop($event)"
   (cancel)="onCancel($event)"
 >
   <div class="ui-morph__body">
     <span class="ui-morph__grip" aria-hidden="true"></span>
+    @if (expandable() || !title()) {
+      <div class="ui-morph__controls">
+        @if (expandable() && !sheet()) {
+          <button
+            type="button"
+            class="ui-morph__close arc-tap"
+            [attr.aria-label]="expanded() ? 'Reducir' : 'Expandir'"
+            [attr.aria-pressed]="expanded()"
+            (click)="toggleExpanded()"
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              @if (expanded()) {
+                <path
+                  d="M8 3v5H3M16 3v5h5M21 16h-5v5M3 16h5v5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              } @else {
+                <path
+                  d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              }
+            </svg>
+          </button>
+        }
+        <div class="ui-morph__actions">
+          <ng-content select="[morphActions]" />
+          <button
+            type="button"
+            class="ui-morph__close arc-tap"
+            aria-label="Cerrar"
+            (click)="close()"
+          >
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+              <path
+                d="M4 4l8 8M12 4l-8 8"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+    }
     @if (title()) {
       <header class="ui-morph__head">
         <span class="ui-morph__titles">

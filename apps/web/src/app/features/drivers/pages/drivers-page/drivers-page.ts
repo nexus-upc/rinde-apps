@@ -1,3 +1,4 @@
+import { TripPeekService } from '@core/navigation/trip-peek.service';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -27,7 +28,17 @@ import { DriverList } from '../../ui/driver-list/driver-list';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DriversPage {
+  /** Fila desde la que se abrió la ficha; la tarjeta crece desde ella. */
+  protected readonly detailOrigin = signal<HTMLElement | null>(null);
+
+  protected rememberOrigin(event: MouseEvent): void {
+    const target = event.target instanceof Element ? event.target : null;
+    const row = target?.closest<HTMLElement>('li') ?? target?.closest<HTMLElement>('button');
+    if (row) this.detailOrigin.set(row);
+  }
+
   protected readonly store = inject(DriversStore);
+  protected readonly tripPeek = inject(TripPeekService);
   private readonly injector = inject(Injector);
 
   /** Texto de búsqueda por nombre o número de licencia; filtra solo la vista. */

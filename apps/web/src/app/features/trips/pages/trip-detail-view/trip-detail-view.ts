@@ -2,6 +2,7 @@ import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   inject,
   input,
@@ -12,6 +13,10 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { StatePanel } from '@shared/ui/state-panel/state-panel';
+import { MapRoute, MapTruck, TruckMap } from '@shared/ui/truck-map/truck-map';
+import { ToastService } from '@core/feedback/toast.service';
+import { cityCoordinates, routeProgress } from '@shared/geo/city-coordinates';
+import { UiMenu, UiMenuItem } from '@shared/ui/ui-menu/ui-menu';
 import { UiButton } from '@shared/ui/ui-button/ui-button';
 import { UiMorph } from '@shared/ui/ui-morph/ui-morph';
 import {
@@ -78,7 +83,17 @@ const dayTimeFormat = new Intl.DateTimeFormat('es-PE', {
 @Component({
   selector: 'app-trip-detail-view',
   providers: [TripDetailStore],
-  imports: [RouterLink, DecimalPipe, StatePanel, UiButton, UiMorph, TripAdvanceForm],
+  imports: [
+    RouterLink,
+    DecimalPipe,
+    StatePanel,
+    TruckMap,
+    UiButton,
+    UiMenu,
+    UiMenuItem,
+    UiMorph,
+    TripAdvanceForm,
+  ],
   templateUrl: './trip-detail-view.html',
   styleUrl: './trip-detail-view.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -92,6 +107,43 @@ export class TripDetailView {
 
   protected readonly store = inject(TripDetailStore);
   protected readonly advanceOpen = signal(false);
+  /** Ruta de origen a destino cuando ambas ciudades son conocidas. */
+  protected readonly route = computed<MapRoute | null>(() => {
+    const summary = this.store.summary();
+    if (!summary) return null;
+    const from = cityCoordinates(summary.origin);
+    const to = cityCoordinates(summary.destination);
+    return from && to ? { from, to } : null;
+  });
+  /** El camión del viaje en el mapa, solo si hay una posición reciente. */
+  protected readonly truck = computed<readonly MapTruck[]>(() => {
+    const location = this.store.location();
+    const summary = this.store.summary();
+    if (!location || location.latitude == null || location.longitude == null || !summary) return [];
+    return [
+      {
+        tripId: summary.tripId,
+        latitude: location.latitude,
+        longitude: location.longitude,
+        label: summary.vehiclePlate ?? summary.code,
+        alert: summary.openIncidents.length > 0,
+      },
+    ];
+  });
+  /** Avance del camión en la barra: 0 por salir, 1 llegó; en ruta, según su última posición. */
+  protected readonly progress = computed<{ at: number; known: boolean }>(() => {
+    const summary = this.store.summary();
+    if (!summary || !summary.startedAt) return { at: 0, known: true };
+    if (summary.finishedAt) return { at: 1, known: true };
+    const location = this.store.location();
+    const position: [number, number] | null =
+      location?.latitude != null && location.longitude != null
+        ? [location.longitude, location.latitude]
+        : null;
+    const at = routeProgress(summary.origin, summary.destination, position);
+    return at == null ? { at: 0.5, known: false } : { at, known: true };
+  });
+  private readonly toasts = inject(ToastService);
   protected readonly advanceOrigin = signal<HTMLElement | null>(null);
   private readonly advanceMorph = viewChild<UiMorph>('advanceMorph');
 
@@ -108,15 +160,30 @@ export class TripDetailView {
     });
   }
 
-  protected openAdvance(event: Event): void {
-    this.advanceOrigin.set(event.currentTarget as HTMLElement);
+  protected openAdvance(origin: HTMLElement | null): void {
+    this.advanceOrigin.set(origin);
     this.store.openAdvanceForm();
     this.advanceOpen.set(true);
+  }
+
+  protected openAdvanceFrom(event: Event): void {
+    this.openAdvance(event.currentTarget as HTMLElement | null);
   }
 
   protected onAdvanceClosed(): void {
     this.advanceOpen.set(false);
     this.store.closeAdvanceForm();
+  }
+
+  /** Copia la dirección del viaje para compartirla; al abrirla se ve la misma ficha. */
+  protected copyLink(tripId: string): void {
+    const url = `${window.location.origin}/trips/${tripId}`;
+    const done = () => this.toasts.show('Enlace del viaje copiado.');
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(done, () => this.toasts.show(url));
+    } else {
+      this.toasts.show(url);
+    }
   }
 
   protected retry(): void {
@@ -131,13 +198,6 @@ export class TripDetailView {
     if (status === 'IN_ROUTE' || status === 'FINISHED' || status === 'SETTLED') return 'success';
     if (status === 'ASSIGNED') return 'wait';
     return 'muted';
-  }
-
-  /** Avance del recorrido para la línea: sale, en ruta o llegó. */
-  protected progress(s: TripConsolidatedSummary): 'waiting' | 'moving' | 'arrived' {
-    if (s.finishedAt) return 'arrived';
-    if (s.startedAt) return 'moving';
-    return 'waiting';
   }
 
   protected departureLine(s: TripConsolidatedSummary): string {
@@ -182,6 +242,17 @@ export class TripDetailView {
 
   protected incidentLabel(type: TripIncidentType): string {
     return INCIDENT_TYPE_LABELS[type];
+  }
+
+  protected locationAge(iso: string | null): string {
+    if (!iso) return 'Ubicación sin hora';
+    const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+    if (minutes < 1) return 'Ubicación de hace un momento';
+    if (minutes < 60) return `Ubicación de hace ${minutes} min`;
+    const hours = Math.round(minutes / 60);
+    return hours < 24
+      ? `Ubicación de hace ${hours} h`
+      : `Ubicación del ${dayTimeFormat.format(new Date(iso))}`;
   }
 
   protected incidentWhen(iso: string): string {

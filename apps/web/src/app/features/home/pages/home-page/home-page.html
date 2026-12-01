@@ -36,7 +36,7 @@
     @default {
       <div class="panel__grid">
         <section class="panel__map" aria-label="Mapa de viajes en ruta">
-          <app-home-map
+          <app-truck-map
             [trucks]="trucks()"
             [selected]="selected()?.tripId ?? null"
             (pick)="selectedTripId.set($event)"

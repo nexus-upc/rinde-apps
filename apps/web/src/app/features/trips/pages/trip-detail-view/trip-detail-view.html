@@ -18,33 +18,39 @@
     @if (store.summary(); as s) {
       <div class="trip" [class.is-embedded]="embedded()">
         <header class="trip__head">
+          @if (!embedded()) {
+            <a class="trip__back arc-tap" routerLink="/trips" aria-label="Volver a Viajes">
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                <path
+                  d="M10 4l-4 4 4 4"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </a>
+          }
           <div class="trip__title">
-            @if (!embedded()) {
-              <a class="trip__back arc-tap" routerLink="/trips" aria-label="Volver a Viajes">
-                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-                  <path
-                    d="M10 4l-4 4 4 4"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.6"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-              </a>
-            }
-            <h1>{{ s.origin }} a {{ s.destination }}</h1>
-            <span class="trip__code">{{ s.code }}</span>
-            <span class="trip__status" [attr.data-tone]="statusTone(s.status)">
-              <span aria-hidden="true"></span>{{ statusLabel(s.status) }}
+            <div class="trip__title-row">
+              <h1>{{ s.origin }} a {{ s.destination }}</h1>
+              <span class="trip__status" [attr.data-tone]="statusTone(s.status)">
+                <span aria-hidden="true"></span>{{ statusLabel(s.status) }}
+              </span>
+            </div>
+            <span class="trip__subtitle">
+              {{ s.code }}
+              @if (s.driverName) {
+                · {{ s.driverName }}
+              }
+              @if (s.vehiclePlate) {
+                · {{ s.vehiclePlate }}
+              }
+              · {{ cargoLine(s) }}
             </span>
           </div>
           <div class="trip__actions">
-            @if (store.canRegisterAdvance()) {
-              <button uiButton variant="secondary" type="button" (click)="openAdvance($event)">
-                Registrar adelanto
-              </button>
-            }
             @if (s.pendingReviewCount > 0) {
               <a uiButton [routerLink]="['/expenses', s.tripId]" (click)="leaving.emit()">
                 Revisar gastos <span class="trip__count">{{ s.pendingReviewCount }}</span>
@@ -53,7 +59,27 @@
               <a uiButton [routerLink]="['/settlements', s.tripId]" (click)="leaving.emit()"
                 >Ver liquidación</a
               >
+            } @else if (store.canRegisterAdvance()) {
+              <button uiButton type="button" (click)="openAdvanceFrom($event)">
+                Registrar adelanto
+              </button>
             }
+            <app-ui-menu label="Más acciones del viaje">
+              @if (store.canRegisterAdvance() && (s.pendingReviewCount > 0 || s.settlementId)) {
+                <button uiMenuItem type="button" (click)="openAdvance(null)">
+                  Registrar adelanto
+                </button>
+              }
+              @if (s.settlementId) {
+                <a uiMenuItem [routerLink]="['/settlements', s.tripId]" (click)="leaving.emit()"
+                  >Ver liquidación</a
+                >
+              }
+              <a uiMenuItem routerLink="/incidents" (click)="leaving.emit()">Ver incidencias</a>
+              <button uiMenuItem type="button" (click)="copyLink(s.tripId)">
+                Copiar enlace del viaje
+              </button>
+            </app-ui-menu>
           </div>
         </header>
 
@@ -64,99 +90,60 @@
           </p>
         }
 
-        <div class="trip__grid">
-          <div class="trip__main">
-            <section class="trip__card" aria-labelledby="trip-route">
-              <h2 id="trip-route">Recorrido</h2>
-              <div class="trip__line" [attr.data-progress]="progress(s)" aria-hidden="true">
-                <span class="trip__dot"></span>
-                <span class="trip__track is-done"></span>
-                <span class="trip__truck">
-                  <svg viewBox="0 0 24 24" width="16" height="16">
+        <div class="trip__panel">
+          <section class="trip__box trip__route" aria-label="Recorrido">
+            <div class="trip__map">
+              @if (truck().length || route()) {
+                <app-truck-map [trucks]="truck()" [selected]="s.tripId" [route]="route()" />
+              }
+              <span class="trip__map-chip">
+                <span aria-hidden="true" [attr.data-live]="truck().length > 0"></span>
+                {{
+                  truck().length
+                    ? locationAge(store.location()?.recordedAt ?? null)
+                    : s.startedAt && !s.finishedAt
+                      ? 'El camión todavía no envía su ubicación'
+                      : 'Ruta del viaje'
+                }}
+              </span>
+            </div>
+            <div class="trip__progress">
+              <div class="trip__bar" aria-hidden="true">
+                <span class="trip__bar-done" [style.width.%]="progress().at * 100"></span>
+                <span class="trip__bar-truck" [style.left.%]="progress().at * 100">
+                  <svg viewBox="0 0 24 24" width="14" height="14">
                     <path
-                      d="M3 6h11v9H3zM14 9h4l3 3v3h-7M7 18.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0ZM18 18.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.6"
-                      stroke-linejoin="round"
+                      d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"
                     />
+                    <circle cx="17" cy="18" r="2" />
+                    <circle cx="7" cy="18" r="2" />
                   </svg>
                 </span>
-                <span class="trip__track is-ahead"></span>
-                <span class="trip__dot is-end"></span>
               </div>
               <div class="trip__stops">
                 <span
                   ><strong>{{ s.origin }}</strong
                   ><small>{{ departureLine(s) }}</small></span
                 >
+                <span class="is-middle">
+                  @if (s.startedAt && !s.finishedAt && progress().known) {
+                    <strong>{{ progress().at * 100 | number: '1.0-0' }} %</strong
+                    ><small>del recorrido</small>
+                  } @else {
+                    <strong>{{ statusLabel(s.status) }}</strong
+                    ><small>{{ s.driverName ?? 'Sin conductor' }}</small>
+                  }
+                </span>
                 <span class="is-end"
                   ><strong>{{ s.destination }}</strong
                   ><small>{{ arrivalLine(s) }}</small></span
                 >
               </div>
-              <dl class="trip__facts">
-                <div>
-                  <dt>Conductor</dt>
-                  <dd>{{ s.driverName ?? (s.driverId ? 'Asignado' : 'Sin asignar') }}</dd>
-                </div>
-                <div>
-                  <dt>Vehículo</dt>
-                  <dd>{{ s.vehiclePlate ?? (s.vehicleId ? 'Asignado' : 'Sin asignar') }}</dd>
-                </div>
-                <div>
-                  <dt>Carga</dt>
-                  <dd>{{ cargoLine(s) }}</dd>
-                </div>
-              </dl>
-            </section>
-
-            <section class="trip__card trip__expenses" aria-labelledby="trip-expenses">
-              <div class="trip__card-head">
-                <h2 id="trip-expenses">Gastos del viaje</h2>
-                @if (store.expenses()?.length) {
-                  <div class="trip__chips">
-                    <span data-tone="success"
-                      >Aprobados S/ {{ store.expenseTotals().approved | number: '1.2-2' }}</span
-                    >
-                    <span data-tone="muted"
-                      >Por revisar S/ {{ store.expenseTotals().pending | number: '1.2-2' }}</span
-                    >
-                    <span data-tone="wait"
-                      >Observados S/ {{ store.expenseTotals().observed | number: '1.2-2' }}</span
-                    >
-                  </div>
-                }
-              </div>
-              @if (store.expenses(); as expenses) {
-                @for (expense of expenses; track expense.id) {
-                  <a
-                    class="trip__row arc-tap"
-                    [routerLink]="['/expenses', s.tripId]"
-                    (click)="leaving.emit()"
-                  >
-                    <span class="trip__row-main">
-                      <strong>{{ categoryLabel(expense) }}</strong>
-                      <small>{{ expenseMeta(expense) }}</small>
-                    </span>
-                    <span class="trip__row-status" [attr.data-tone]="expenseStatus(expense).tone">{{
-                      expenseStatus(expense).label
-                    }}</span>
-                    <span class="trip__row-amount">S/ {{ expense.amount | number: '1.2-2' }}</span>
-                  </a>
-                } @empty {
-                  <p class="trip__empty">El conductor todavía no registra gastos en este viaje.</p>
-                }
-              } @else {
-                <p class="trip__empty">
-                  {{ s.expenseCount }} gastos registrados. No pudimos traer el detalle.
-                </p>
-              }
-            </section>
-          </div>
+            </div>
+          </section>
 
           <div class="trip__side">
-            <section class="trip__card" aria-labelledby="trip-money">
+            <section class="trip__box" aria-labelledby="trip-money">
               <h2 id="trip-money">Dinero del viaje</h2>
               @if (store.advance(); as advance) {
                 <div class="trip__money">
@@ -183,11 +170,6 @@
                     >
                   </span>
                 </div>
-                @if (s.pendingReviewCount > 0) {
-                  <small class="trip__note"
-                    >Saldo orientativo: cambia mientras haya gastos por revisar.</small
-                  >
-                }
               } @else {
                 <p class="trip__empty">
                   Sin adelanto registrado.
@@ -196,38 +178,82 @@
                   }
                 </p>
               }
+              <small class="trip__note">
+                @if (s.settlementStatus === 'CLOSED') {
+                  Liquidación cerrada.
+                } @else if (s.settlementId) {
+                  Liquidación abierta: se cierra cuando no queden gastos por revisar.
+                } @else {
+                  La liquidación se abre cuando el viaje termine.
+                }
+              </small>
             </section>
 
-            <section class="trip__card" aria-labelledby="trip-settlement">
-              <h2 id="trip-settlement">Liquidación</h2>
-              @if (s.settlementStatus === 'CLOSED') {
-                <p class="trip__empty">Cerrada. El viaje quedó liquidado.</p>
-              } @else if (s.settlementId) {
-                <p class="trip__empty">Abierta. Se cierra cuando no queden gastos por revisar.</p>
-                <a
-                  class="text-link"
-                  [routerLink]="['/settlements', s.tripId]"
-                  (click)="leaving.emit()"
-                  >Ver liquidación</a
-                >
-              } @else {
-                <p class="trip__empty">Se abre cuando el viaje termine.</p>
-              }
-            </section>
-
-            <section class="trip__card" aria-labelledby="trip-incidents">
-              <h2 id="trip-incidents">Incidencias</h2>
-              @for (incident of s.openIncidents; track incident.id) {
-                <a class="trip__incident arc-tap" routerLink="/incidents" (click)="leaving.emit()">
-                  <strong>{{ incidentLabel(incident.type) }}</strong>
-                  <small
-                    >{{ incidentWhen(incident.reportedAt) }} ·
-                    {{ incident.status === 'OPEN' ? 'Abierta' : 'En atención' }}</small
+            <section class="trip__box trip__expenses" aria-labelledby="trip-expenses">
+              <div class="trip__box-head">
+                <h2 id="trip-expenses">Gastos</h2>
+                @if (store.expenses()?.length) {
+                  <a [routerLink]="['/expenses', s.tripId]" (click)="leaving.emit()"
+                    >Ver los {{ store.expenses()?.length }}</a
                   >
-                </a>
-              } @empty {
-                <p class="trip__empty">Sin incidencias abiertas en este viaje.</p>
+                }
+              </div>
+              @if (store.expenses(); as expenses) {
+                @for (expense of expenses.slice(0, 3); track expense.id) {
+                  <a
+                    class="trip__row arc-tap"
+                    [routerLink]="['/expenses', s.tripId]"
+                    (click)="leaving.emit()"
+                  >
+                    <span
+                      class="trip__dot"
+                      aria-hidden="true"
+                      [attr.data-tone]="expenseStatus(expense).tone"
+                    ></span>
+                    <span class="trip__row-main"
+                      >{{ categoryLabel(expense) }}
+                      <span [attr.data-tone]="expenseStatus(expense).tone"
+                        >· {{ expenseStatus(expense).label.toLowerCase() }}</span
+                      ></span
+                    >
+                    <span class="trip__row-amount">S/ {{ expense.amount | number: '1.2-2' }}</span>
+                  </a>
+                } @empty {
+                  <p class="trip__empty">El conductor todavía no registra gastos.</p>
+                }
+              } @else {
+                <p class="trip__empty">
+                  {{ s.expenseCount }} gastos registrados. No pudimos traer el detalle.
+                </p>
               }
+              <div class="trip__incidents">
+                @for (incident of s.openIncidents; track incident.id) {
+                  <a
+                    class="trip__incident arc-tap"
+                    routerLink="/incidents"
+                    (click)="leaving.emit()"
+                  >
+                    <span class="trip__dot" data-tone="danger" aria-hidden="true"></span>
+                    {{ incidentLabel(incident.type) }} ·
+                    {{ incident.status === 'OPEN' ? 'abierta' : 'en atención' }} ·
+                    {{ incidentWhen(incident.reportedAt) }}
+                  </a>
+                } @empty {
+                  <span class="trip__ok">
+                    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                      <path
+                        d="M20 6 9 17l-5-5"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.75"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                    Sin incidencias abiertas
+                  </span>
+                }
+              </div>
             </section>
           </div>
         </div>

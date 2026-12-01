@@ -8,6 +8,7 @@ import {
   TripAdvance,
   TripConsolidatedSummary,
   TripExpense,
+  TripLocation,
 } from '../models/trip.models';
 
 /** Estado del detalle consolidado de un viaje (contrato C1 — S4-11/S4-15). */
@@ -23,6 +24,7 @@ export class TripDetailStore {
   private readonly summaryState = signal<TripConsolidatedSummary | null>(null);
   private readonly expensesState = signal<readonly TripExpense[] | null>(null);
   private readonly advancesState = signal<readonly TripAdvance[]>([]);
+  private readonly locationState = signal<TripLocation | null>(null);
   private readonly showAdvanceFormState = signal(false);
   private readonly advancePendingState = signal(false);
   private readonly advanceErrorState = signal<string | null>(null);
@@ -33,6 +35,8 @@ export class TripDetailStore {
   readonly summary = this.summaryState.asReadonly();
   /** Null mientras carga o si Expense no respondió; el resumen sigue disponible. */
   readonly expenses = this.expensesState.asReadonly();
+  /** Última posición del camión; null si el viaje no envía ubicación o Trip no respondió. */
+  readonly location = this.locationState.asReadonly();
   /** Adelanto entregado: el de la liquidación si ya existe; antes, la suma de los registrados. */
   readonly advance = computed(() => {
     const summary = this.summaryState();
@@ -79,6 +83,7 @@ export class TripDetailStore {
     this.errorState.set('');
     this.loadExpenses(tripId);
     this.loadAdvances(tripId);
+    this.loadLocation(tripId);
     this.api
       .getTripSummary(tripId)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -93,6 +98,21 @@ export class TripDetailStore {
           );
           this.loadState.set('error');
         },
+      });
+  }
+
+  private loadLocation(tripId: string): void {
+    this.api
+      .getLatestLocations()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (locations) => {
+          const found = locations.find(
+            (item) => item.tripId === tripId && item.latitude != null && item.longitude != null,
+          );
+          this.locationState.set(found ?? null);
+        },
+        error: () => this.locationState.set(null),
       });
   }
 

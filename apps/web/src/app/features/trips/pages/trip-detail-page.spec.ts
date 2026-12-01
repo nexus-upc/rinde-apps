@@ -100,6 +100,7 @@ describe('TripDetailPage', () => {
     const expenseReq = http.expectOne(`${BASE}/trips/trip-1/expenses`);
     if (expenses) expenseReq.flush(expenses);
     else expenseReq.error(new ProgressEvent('error'));
+    http.expectOne(`${BASE}/trips/locations/latest`).flush([]);
     http.expectOne(`${BASE}/trips/trip-1/advances`).flush([]);
     http.expectOne(`${BASE}/dashboard/trips/trip-1/summary`).flush(summary);
     fixture.detectChanges();
@@ -128,8 +129,8 @@ describe('TripDetailPage', () => {
     flush();
     expect(root().querySelectorAll('.trip__row').length).toBe(2);
     expect(text()).toContain('Combustible');
-    expect(text()).toContain('con comprobante');
-    expect(text()).toContain('Por revisar');
+    expect(text()).toContain('Ver los 2');
+    expect(text()).toContain('por revisar');
     expect(text()).toContain('180.50');
   });
 
@@ -144,7 +145,7 @@ describe('TripDetailPage', () => {
     expect(text()).toContain('500.00');
     expect(text()).toContain('Saldo a devolver');
     expect(text()).toContain('190.00');
-    expect(text()).toContain('Saldo orientativo');
+    expect(text()).toContain('Liquidación abierta');
   });
 
   it('uses "Revisar gastos" with the pending count as the main action', () => {
@@ -174,11 +175,12 @@ describe('TripDetailPage', () => {
       ],
     });
     expect(text()).toContain('Demora');
-    expect(text()).toContain('Abierta');
+    expect(text()).toContain('abierta');
   });
 
   it('shows error state on API failure', () => {
     http.expectOne(`${BASE}/trips/trip-1/expenses`).flush([]);
+    http.expectOne(`${BASE}/trips/locations/latest`).flush([]);
     http.expectOne(`${BASE}/trips/trip-1/advances`).flush([]);
     http.expectOne(`${BASE}/dashboard/trips/trip-1/summary`).error(new ProgressEvent('error'));
     fixture.detectChanges();
@@ -187,6 +189,7 @@ describe('TripDetailPage', () => {
 
   it('shows the registered advance before the settlement exists', () => {
     http.expectOne(`${BASE}/trips/trip-1/expenses`).flush([]);
+    http.expectOne(`${BASE}/trips/locations/latest`).flush([]);
     http.expectOne(`${BASE}/trips/trip-1/advances`).flush([
       {
         id: 'adv-1',
@@ -218,7 +221,14 @@ describe('TripDetailPage', () => {
   });
 
   it('opens the advance card from its button on an assigned trip', () => {
-    flush({ ...MOCK_SUMMARY, status: 'ASSIGNED', startedAt: null, finishedAt: null });
+    flush({
+      ...MOCK_SUMMARY,
+      status: 'ASSIGNED',
+      startedAt: null,
+      finishedAt: null,
+      pendingReviewCount: 0,
+      settlementId: null,
+    });
     const button = Array.from(root().querySelectorAll<HTMLButtonElement>('button')).find(
       (b) => b.textContent?.trim() === 'Registrar adelanto',
     );

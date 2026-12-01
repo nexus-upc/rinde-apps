@@ -1,11 +1,11 @@
-// Mapa del panel: ocupa todo su recuadro; zoom arriba a la derecha y créditos abajo.
+// Mapa de camiones: ocupa todo su recuadro; zoom arriba a la derecha y créditos abajo.
 :host {
   position: absolute;
   inset: 0;
   display: block;
 }
 
-.home-map__canvas {
+.truck-map__canvas {
   position: absolute;
   inset: 0;
   opacity: 0;
@@ -16,7 +16,7 @@
   }
 }
 
-.home-map__fallback {
+.truck-map__fallback {
   position: absolute;
   inset: 0;
   display: grid;
@@ -28,7 +28,7 @@
   text-align: center;
 }
 
-.home-map__zoom {
+.truck-map__zoom {
   position: absolute;
   top: 72px;
   right: 16px;
@@ -67,7 +67,7 @@
   }
 }
 
-.home-map__credit {
+.truck-map__credit {
   position: absolute;
   right: 12px;
   bottom: 8px;

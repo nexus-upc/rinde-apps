@@ -119,6 +119,14 @@ export interface TripOpenIncident {
   readonly reportedAt: string;
 }
 
+/** Última posición conocida de un viaje en ruta (GET /api/v1/trips/locations/latest). */
+export interface TripLocation {
+  readonly tripId: string;
+  readonly latitude: number | null;
+  readonly longitude: number | null;
+  readonly recordedAt: string | null;
+}
+
 /** Gasto del viaje tal como lo devuelve GET /api/v1/trips/{tripId}/expenses. */
 export interface TripExpense {
   readonly id: string;
