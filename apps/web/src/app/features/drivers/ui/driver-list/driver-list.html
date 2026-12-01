@@ -16,7 +16,8 @@
     } @else {
       <p class="empty-state__title">No hay conductores registrados</p>
       <p class="empty-state__description">
-        Utilice el botón "Registrar conductor" en la parte superior para incorporar el primer conductor a la empresa.
+        Utilice el botón "Registrar conductor" en la parte superior para incorporar el primer
+        conductor a la empresa.
       </p>
     }
   </div>
@@ -31,14 +32,15 @@
 
   <ul class="driver-list" role="list">
     @for (driver of drivers(); track driver.id) {
-      <li class="driver-row">
+      <li data-morph-snapshot class="driver-row">
         <div class="driver-row__who">
           <span class="driver-row__avatar" aria-hidden="true">{{ initials(driver.fullName) }}</span>
           <span class="driver-row__name">{{ driver.fullName }}</span>
         </div>
 
         <span class="driver-row__license">
-          {{ formatCategory(driver.licenseCategory) }} · vence {{ driver.licenseExpirationDate | date:'MM/yyyy' }}
+          {{ formatCategory(driver.licenseCategory) }} · vence
+          {{ driver.licenseExpirationDate | date: 'MM/yyyy' }}
         </span>
 
         <span
@@ -58,12 +60,7 @@
         </span>
 
         <div class="driver-row__action">
-          <button
-            uiButton
-            variant="secondary"
-            type="button"
-            (click)="driverSelected.emit(driver)"
-          >
+          <button uiButton variant="secondary" type="button" (click)="driverSelected.emit(driver)">
             Ver ficha
           </button>
         </div>

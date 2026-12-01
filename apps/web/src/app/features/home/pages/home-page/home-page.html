@@ -68,6 +68,7 @@
                 <span>{{ card.detail }}</span>
               </div>
               <a
+                data-morph-snapshot
                 class="panel__card-link arc-tap"
                 [attr.href]="'/trips/' + card.tripId"
                 (click)="tripPeek.openFromClick($event, card.tripId)"
@@ -125,6 +126,7 @@
             <div class="panel__rows">
               @for (trip of store.agenda(); track trip.id) {
                 <a
+                  data-morph-snapshot
                   class="panel__row"
                   [attr.href]="'/trips/' + trip.id"
                   (click)="tripPeek.openFromClick($event, trip.id)"

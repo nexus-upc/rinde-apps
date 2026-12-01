@@ -234,7 +234,7 @@ describe('TripDetailPage', () => {
     );
     button?.click();
     fixture.detectChanges();
-    expect(root().querySelector('app-ui-morph app-trip-advance-form')).not.toBeNull();
+    expect(document.querySelector('.ui-morph__card app-trip-advance-form')).not.toBeNull();
   });
 
   it('posts the advance and reloads the trip', () => {

@@ -1,9 +1,9 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { routeProgress } from '@shared/geo/city-coordinates';
-import { UiMenu, UiMenuItem } from '@shared/ui/ui-menu/ui-menu';
-import { UiMorph } from '@shared/ui/ui-morph/ui-morph';
+import { ArcMorph } from '@shared/ui/arc-morph/arc-morph';
+import { MenuItem, MoreMenu } from '@shared/ui/more-menu/more-menu';
 import {
   DRIVER_STATUS_LABELS,
   Driver,
@@ -26,7 +26,7 @@ const TRIP_LABELS: Record<DriverTrip['status'], string> = {
  */
 @Component({
   selector: 'app-driver-detail-modal',
-  imports: [DatePipe, RouterLink, UiMenu, UiMenuItem, UiMorph],
+  imports: [ArcMorph, DatePipe, MenuItem, MoreMenu, RouterLink],
   templateUrl: './driver-detail-modal.html',
   styleUrl: './driver-detail-modal.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,6 +46,7 @@ export class DriverDetailModal {
   readonly tripRequested = output<{ event: MouseEvent; tripId: string }>();
 
   protected readonly statusLabels = DRIVER_STATUS_LABELS;
+  protected readonly open = signal(true);
 
   /** Avance del viaje en ruta según la última posición; sin posición, el camión va al medio. */
   private readonly knownProgress = computed(() => {

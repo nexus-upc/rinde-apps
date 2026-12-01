@@ -16,9 +16,9 @@ import { StatePanel } from '@shared/ui/state-panel/state-panel';
 import { MapRoute, MapTruck, TruckMap } from '@shared/ui/truck-map/truck-map';
 import { ToastService } from '@core/feedback/toast.service';
 import { cityCoordinates, routeProgress } from '@shared/geo/city-coordinates';
-import { UiMenu, UiMenuItem } from '@shared/ui/ui-menu/ui-menu';
+import { MenuItem, MoreMenu } from '@shared/ui/more-menu/more-menu';
 import { UiButton } from '@shared/ui/ui-button/ui-button';
-import { UiMorph } from '@shared/ui/ui-morph/ui-morph';
+import { ArcMorph } from '@shared/ui/arc-morph/arc-morph';
 import {
   TripConsolidatedSummary,
   TripExpense,
@@ -89,9 +89,9 @@ const dayTimeFormat = new Intl.DateTimeFormat('es-PE', {
     StatePanel,
     TruckMap,
     UiButton,
-    UiMenu,
-    UiMenuItem,
-    UiMorph,
+    MoreMenu,
+    MenuItem,
+    ArcMorph,
     TripAdvanceForm,
   ],
   templateUrl: './trip-detail-view.html',
@@ -145,7 +145,7 @@ export class TripDetailView {
   });
   private readonly toasts = inject(ToastService);
   protected readonly advanceOrigin = signal<HTMLElement | null>(null);
-  private readonly advanceMorph = viewChild<UiMorph>('advanceMorph');
+  private readonly advanceMorph = viewChild<ArcMorph>('advanceMorph');
 
   constructor() {
     effect(() => {

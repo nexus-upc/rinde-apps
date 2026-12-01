@@ -129,7 +129,7 @@
 // Panel gris con dos columnas iguales que se estiran a la misma altura.
 .trip__panel {
   display: grid;
-  min-height: 480px;
+  min-height: 420px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
   padding: 16px;

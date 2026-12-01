@@ -32,7 +32,10 @@ export class DriverList {
 
   /** Muestra la categoría como en el lienzo: "AIIIC" pasa a "A-IIIc". */
   protected formatCategory(raw: string): string {
-    const match = raw.replace(/-/g, '').toUpperCase().match(/^A([IV]+)([ABC])?$/);
+    const match = raw
+      .replace(/-/g, '')
+      .toUpperCase()
+      .match(/^A([IV]+)([ABC])?$/);
     if (!match) {
       return raw;
     }
