@@ -294,6 +294,40 @@ describe('FleetPage', () => {
     expect(timelineItems.item(2)?.querySelector('.timeline__badge')).toBeNull();
   });
 
+  it('displays Liquidado label for SETTLED trip status in vehicle history', () => {
+    flushInitialLoad();
+
+    (root().querySelector('.vehicle-row button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    http.expectOne(`${environment.apiBaseUrl}/api/v1/vehicles/veh-01/maintenance-status`).flush(MOCK_HEALTH);
+    const settledHistory: VehicleHistory = {
+      vehicleId: 'veh-01',
+      nextMaintenanceDate: null,
+      items: [
+        {
+          type: 'TRIP',
+          id: 'trip-settled-1',
+          date: '2026-11-28T14:51:13Z',
+          title: 'TRP-000001 Lima a Chiclayo',
+          status: 'SETTLED',
+          detail: 'Productos alimenticios no perecibles',
+        },
+      ],
+      partial: false,
+      unavailableSources: [],
+    };
+    http
+      .expectOne((req) => req.url === `${environment.apiBaseUrl}/api/v1/vehicles/veh-01/history`)
+      .flush(settledHistory);
+    fixture.detectChanges();
+
+    const modalText = root().querySelector('app-vehicle-detail-modal')?.textContent ?? '';
+    expect(modalText).toContain('Liquidado');
+    expect(modalText).not.toContain('Registrado');
+    expect(modalText).not.toContain('SETTLED');
+  });
+
   it('shows partial availability banner without technical codes and filters history by dates', () => {
     flushInitialLoad();
 
