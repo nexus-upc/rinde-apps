@@ -8,6 +8,9 @@ import {
   DashboardMetrics,
   FleetDriver,
   FleetVehicle,
+  MaintenanceAlert,
+  OpenIncident,
+  TripLocation,
   TripSummary,
 } from '../models/home.models';
 
@@ -27,6 +30,18 @@ export class HomeApi {
 
   drivers(): Observable<FleetDriver[]> {
     return this.http.get<FleetDriver[]>(`${this.base}/drivers`);
+  }
+
+  latestLocations(): Observable<TripLocation[]> {
+    return this.http.get<TripLocation[]>(`${this.base}/trips/locations/latest`);
+  }
+
+  maintenanceAlerts(): Observable<MaintenanceAlert[]> {
+    return this.http.get<MaintenanceAlert[]>(`${this.base}/maintenances/alerts`);
+  }
+
+  openIncidents(): Observable<OpenIncident[]> {
+    return this.http.get<OpenIncident[]>(`${this.base}/incidents`, { params: { status: 'OPEN' } });
   }
 
   metrics(from: string, to: string): Observable<DashboardMetrics> {

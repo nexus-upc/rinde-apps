@@ -2,56 +2,39 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  ElementRef,
   computed,
   inject,
   signal,
   viewChild,
 } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterOutlet } from '@angular/router';
 import { OPERATION_ROLES } from '@core/auth/auth.models';
 import { AuthService } from '@core/auth/auth.service';
 import { ToastService } from '@core/feedback/toast.service';
 import { SessionProfileStore } from '@features/iam/state/session-profile.store';
-import { NotificationBell } from '@features/notifications/ui/notification-bell/notification-bell';
 import { NotificationCenterStore } from '@features/notifications/state/notification-center.store';
-import { BrandMark } from '@shared/brand/brand-mark/brand-mark';
 import { AccountSettings } from './account-settings/account-settings';
-import { SHELL_ICONS, ShellIcon, initialsOf } from './shell-icons';
+import { ShellCountersStore } from './shell-counters.store';
+import { initialsOf } from './shell-icons';
+import {
+  SideNav,
+  SideNavAction,
+  SideNavActionEvent,
+  SideNavCard,
+  SideNavGroup,
+} from './side-nav/side-nav';
 
-interface NavItem {
-  readonly label: string;
-  readonly icon: ShellIcon;
-  /** Sin ruta, la sección todavía no existe y se muestra como "Pronto". */
-  readonly path?: string;
-}
-
-interface NavGroup {
-  readonly label: string;
-  readonly items: readonly NavItem[];
-}
-
-const OPERATION: NavGroup = {
-  label: 'Operación',
-  items: [
-    { label: 'Flota', icon: 'fleet', path: '/fleet' },
-    { label: 'Conductores', icon: 'person', path: '/drivers' },
-    { label: 'Liquidaciones', icon: 'settlements', path: '/settlements' },
-    { label: 'Incidencias', icon: 'incidents', path: '/incidents' },
-  ],
-};
+const ACCOUNT_ACTIONS: readonly SideNavAction[] = [
+  { id: 'settings', label: 'Ajustes', icon: 'settings', kbd: 'Ctrl ,' },
+  { id: 'help', label: 'Ayuda', icon: 'help', soon: true },
+  { id: 'sign-out', label: 'Cerrar sesión', icon: 'signOut', danger: true },
+];
 
 /** Composición del espacio de trabajo: menú lateral, cuenta y pantallas de cada funcionalidad. */
 @Component({
   selector: 'app-shell-layout',
-  imports: [
-    RouterOutlet,
-    RouterLink,
-    RouterLinkActive,
-    BrandMark,
-    AccountSettings,
-    NotificationBell,
-  ],
+  imports: [RouterOutlet, SideNav, AccountSettings],
+  providers: [ShellCountersStore],
   templateUrl: './shell-layout.html',
   styleUrl: './shell-layout.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -62,92 +45,118 @@ export class ShellLayout {
   private readonly router = inject(Router);
   private readonly toasts = inject(ToastService);
   private readonly notifications = inject(NotificationCenterStore);
+  private readonly counters = inject(ShellCountersStore);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly accountButton = viewChild<ElementRef<HTMLButtonElement>>('accountButton');
-  protected readonly icons = SHELL_ICONS;
+  private readonly sideNav = viewChild(SideNav);
+  protected readonly actions = ACCOUNT_ACTIONS;
   protected readonly user = this.auth.user;
   protected readonly roleLabel = this.auth.roleLabel;
   protected readonly profile = inject(SessionProfileStore).profile;
+  // Nombre y razón social guardados en Ajustes; se muestran sin volver a pedir el perfil.
   private readonly savedFullName = signal<string | null>(null);
   private readonly savedCompanyName = signal<string | null>(null);
   protected readonly displayFullName = computed(
     () => this.savedFullName() ?? this.profile()?.fullName,
   );
-  protected readonly displayCompanyName = computed(
-    () => this.savedCompanyName() ?? this.profile()?.tenant?.tradeName ?? 'Tu empresa',
-  );
-  protected readonly showNotifications = computed(() =>
+  protected readonly isOperation = computed(() =>
     OPERATION_ROLES.includes(this.user()?.role ?? ''),
   );
+  protected readonly showNotifications = this.isOperation;
   protected readonly unreadCount = this.notifications.unreadCount;
   protected readonly isAdmin = computed(() => this.user()?.role === 'ADMINISTRATOR');
-  protected readonly menuOpen = signal(false);
   protected readonly settingsOpen = signal(false);
   /** Ajustes crece desde la opción pulsada y vuelve al botón de cuenta al cerrar. */
   protected readonly settingsFrom = signal<DOMRect | null>(null);
-  protected readonly accountElement = () => this.accountButton()?.nativeElement ?? null;
+  protected readonly accountElement = () => this.sideNav()?.accountElement() ?? null;
   protected readonly initials = computed(() =>
     initialsOf(this.displayFullName(), this.user()?.email),
   );
-  protected readonly groups = computed<readonly NavGroup[]>(() => {
-    const today: NavGroup = {
-      label: 'Hoy',
-      items: [
-        { label: 'Inicio', icon: 'home', path: '/home' },
-        { label: 'Viajes', icon: 'trips', path: '/trips' },
-        { label: 'Gastos', icon: 'expenses', path: '/expenses' },
-      ],
+  protected readonly companyCard = computed<SideNavCard>(() => {
+    const name = this.savedCompanyName() ?? this.profile()?.tenant?.tradeName ?? 'Tu empresa';
+    return {
+      name,
+      detail: this.roleLabel(),
+      initials: initialsOf(name, undefined),
+      path: this.isAdmin() ? '/subscription' : undefined,
     };
-    const role = this.user()?.role ?? '';
-    const operation = OPERATION_ROLES.includes(role) ? [OPERATION] : [];
-    if (role !== 'ADMINISTRATOR') return [today, ...operation];
+  });
+  protected readonly groups = computed<readonly SideNavGroup[]>(() => {
+    if (!this.isOperation()) {
+      return [
+        {
+          label: 'Hoy',
+          items: [
+            { label: 'Panel', icon: 'chart', path: '/home', exact: true },
+            { label: 'Viajes', icon: 'trips', path: '/trips' },
+            { label: 'Gastos', icon: 'expenses', path: '/expenses' },
+          ],
+        },
+      ];
+    }
     return [
-      today,
-      ...operation,
+      {
+        label: 'Hoy',
+        items: [
+          { label: 'Panel', icon: 'chart', path: '/home', exact: true },
+          {
+            label: 'Por revisar',
+            icon: 'inbox',
+            path: '/expenses',
+            count: this.counters.pendingExpenses(),
+          },
+          {
+            label: 'Por cerrar',
+            icon: 'circleCheck',
+            path: '/settlements',
+            count: this.counters.pendingSettlements(),
+          },
+        ],
+      },
       {
         label: 'Empresa',
         items: [
-          { label: 'Usuarios', icon: 'users', path: '/users' },
-          { label: 'Suscripción', icon: 'subscription', path: '/subscription' },
+          { label: 'Viajes', icon: 'trips', path: '/trips' },
+          { label: 'Gastos', icon: 'expenses', path: '/expenses' },
+          { label: 'Liquidaciones', icon: 'settlements', path: '/settlements' },
+          { label: 'Incidencias', icon: 'incidents', path: '/incidents' },
+          { label: 'Vehículos', icon: 'fleet', path: '/fleet' },
+          { label: 'Conductores', icon: 'drivers', path: '/drivers' },
+          ...(this.isAdmin()
+            ? [{ label: 'Usuarios', icon: 'users' as const, path: '/users' }]
+            : []),
         ],
       },
     ];
   });
 
   constructor() {
-    // El contador solo se consulta a los roles que ven la campana.
-    if (this.showNotifications()) this.notifications.watchUnreadCount(this.destroyRef);
+    // Campana y contadores solo se consultan a los roles que los ven.
+    if (this.isOperation()) {
+      this.notifications.watchUnreadCount(this.destroyRef);
+      this.counters.watch(this.destroyRef);
+    }
   }
 
-  protected toggleMenu(): void {
-    this.menuOpen.update((open) => !open);
-  }
-
-  protected closeMenu(returnFocus = false): void {
-    this.menuOpen.set(false);
-    if (returnFocus) this.accountButton()?.nativeElement.focus();
+  protected onAction({ id, event }: SideNavActionEvent): void {
+    if (id === 'settings') this.openSettings(event);
+    else if (id === 'sign-out') this.signOut();
   }
 
   protected openSettings(event?: Event): void {
     const pressed = event?.currentTarget as HTMLElement | undefined;
     this.settingsFrom.set(
-      pressed?.getBoundingClientRect() ??
-        this.accountButton()?.nativeElement.getBoundingClientRect() ??
-        null,
+      pressed?.getBoundingClientRect() ?? this.sideNav()?.accountRect() ?? null,
     );
-    this.menuOpen.set(false);
     this.settingsOpen.set(true);
   }
 
   protected closeSettings(): void {
     this.settingsOpen.set(false);
-    this.accountButton()?.nativeElement.focus();
+    this.sideNav()?.focusAccount();
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape' && this.menuOpen()) {
-      this.closeMenu(true);
-    } else if (event.key === ',' && (event.ctrlKey || event.metaKey)) {
+    if (event.key === ',' && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
       this.openSettings();
     }
@@ -162,7 +171,6 @@ export class ShellLayout {
   }
 
   protected signOut(): void {
-    this.menuOpen.set(false);
     this.settingsOpen.set(false);
     this.savedFullName.set(null);
     this.savedCompanyName.set(null);

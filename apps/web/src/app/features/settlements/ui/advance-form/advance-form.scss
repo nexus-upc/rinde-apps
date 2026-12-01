@@ -8,9 +8,8 @@
   flex-direction: column;
   gap: 16px;
   padding: 20px;
-  border: 1px solid var(--arc-border);
-  border-radius: var(--arc-radius-row);
-  background: var(--arc-card);
+  border-radius: 16px;
+  background: #ffffff;
 
   &__title {
     margin: 0;

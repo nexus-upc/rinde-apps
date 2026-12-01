@@ -115,10 +115,10 @@ export class ExpenseReviewStore {
   readonly hasActiveFilters = computed(() =>
     Boolean(
       this.statusFilterState() ||
-        this.tripIdFilterState() ||
-        this.driverIdFilterState() ||
-        this.fromFilterState() ||
-        this.toFilterState(),
+      this.tripIdFilterState() ||
+      this.driverIdFilterState() ||
+      this.fromFilterState() ||
+      this.toFilterState(),
     ),
   );
 
@@ -233,6 +233,13 @@ export class ExpenseReviewStore {
   }
 
   setToFilter(to: string): void {
+    this.toFilterState.set(to);
+    this.loadPage(0);
+  }
+
+  /** Cambia las dos fechas juntas para pedir la página una sola vez. */
+  setDateRange(from: string, to: string): void {
+    this.fromFilterState.set(from);
     this.toFilterState.set(to);
     this.loadPage(0);
   }

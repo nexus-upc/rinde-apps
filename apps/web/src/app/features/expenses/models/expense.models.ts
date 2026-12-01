@@ -1,18 +1,10 @@
 import { PageResponse } from '@core/http/page.models';
 
-export type ExpenseStatus =
-  | 'REGISTERED'
-  | 'PENDING_SUPPORT'
-  | 'APPROVED'
-  | 'OBSERVED'
-  | 'LOCKED';
+export type ExpenseStatus = 'REGISTERED' | 'PENDING_SUPPORT' | 'APPROVED' | 'OBSERVED' | 'LOCKED';
 
 export type ExpenseTrayStatus = 'REGISTERED' | 'PENDING_SUPPORT' | 'APPROVED' | 'OBSERVED';
 
-export type ExpenseStatusFilterValue =
-  | ''
-  | 'REGISTERED,PENDING_SUPPORT'
-  | ExpenseTrayStatus;
+export type ExpenseStatusFilterValue = '' | 'REGISTERED,PENDING_SUPPORT' | ExpenseTrayStatus;
 
 export const EXPENSE_STATUS_FILTER_OPTIONS: ReadonlyArray<{
   readonly value: ExpenseStatusFilterValue;
@@ -33,13 +25,7 @@ export const EXPENSE_CONTENT_TYPE_LABELS: Readonly<Record<string, string>> = {
   'application/pdf': 'PDF',
 };
 
-export type ExpenseCategory =
-  | 'FUEL'
-  | 'TOLL'
-  | 'FOOD'
-  | 'LODGING'
-  | 'MAINTENANCE'
-  | 'OTHER';
+export type ExpenseCategory = 'FUEL' | 'TOLL' | 'FOOD' | 'LODGING' | 'MAINTENANCE' | 'OTHER';
 
 export const EXPENSE_STATUS_LABELS: Record<ExpenseStatus, string> = {
   REGISTERED: 'Registrado',

@@ -4,11 +4,7 @@ import { ToastService } from '@core/feedback/toast.service';
 import { problemMessage } from '@core/http/problem-message';
 import { forkJoin } from 'rxjs';
 import { TripApi } from '../data-access/trip-api';
-import {
-  DriverSummary,
-  TripDetail,
-  VehicleSummary,
-} from '../models/trip.models';
+import { DriverSummary, TripDetail, VehicleSummary } from '../models/trip.models';
 
 /** Estado y coordinación de la pantalla de detalle y asignación de viaje. */
 @Injectable()
@@ -47,12 +43,12 @@ export class TripDetailStore {
 
   readonly assignedVehicle = computed(() => {
     const id = this.tripState()?.vehicleId;
-    return id ? this.vehiclesState().find((v) => v.id === id) ?? null : null;
+    return id ? (this.vehiclesState().find((v) => v.id === id) ?? null) : null;
   });
 
   readonly assignedDriver = computed(() => {
     const id = this.tripState()?.driverId;
-    return id ? this.driversState().find((d) => d.id === id) ?? null : null;
+    return id ? (this.driversState().find((d) => d.id === id) ?? null) : null;
   });
 
   load(tripId: string): void {
@@ -72,8 +68,8 @@ export class TripDetailStore {
           this.tripState.set(trip);
           this.vehiclesState.set(vehicles);
           this.driversState.set(drivers);
-          this.selectedVehicleIdState.set(trip.vehicleId ?? (vehicles[0]?.id ?? ''));
-          this.selectedDriverIdState.set(trip.driverId ?? (drivers[0]?.id ?? ''));
+          this.selectedVehicleIdState.set(trip.vehicleId ?? vehicles[0]?.id ?? '');
+          this.selectedDriverIdState.set(trip.driverId ?? drivers[0]?.id ?? '');
           this.loadState.set('ready');
         },
         error: (error: unknown) => {

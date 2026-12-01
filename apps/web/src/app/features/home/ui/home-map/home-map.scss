@@ -1,0 +1,89 @@
+// Mapa del panel: ocupa todo su recuadro; zoom arriba a la derecha y créditos abajo.
+:host {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.home-map__canvas {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity var(--arc-dur-base) var(--arc-ease-out);
+
+  &.is-ready {
+    opacity: 1;
+  }
+}
+
+.home-map__fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 24px;
+  color: var(--arc-muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+.home-map__zoom {
+  position: absolute;
+  top: 72px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 20px;
+    background: #ffffff;
+    color: var(--arc-ink);
+    box-shadow: 0 4px 16px color-mix(in srgb, #1c1917 10%, transparent);
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: #fafaf9;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+
+  svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+}
+
+.home-map__credit {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: color-mix(in srgb, #ffffff 80%, transparent);
+  color: var(--arc-subtle);
+  font-size: 11px;
+  line-height: 16px;
+
+  a {
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--arc-ink);
+    }
+  }
+}

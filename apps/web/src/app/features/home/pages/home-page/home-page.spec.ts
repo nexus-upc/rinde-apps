@@ -27,6 +27,13 @@ const METRICS_RESPONSE = {
   partial: false,
 };
 
+interface Extras {
+  readonly metrics?: Partial<typeof METRICS_RESPONSE>;
+  readonly locations?: unknown[];
+  readonly alerts?: unknown[];
+  readonly incidents?: unknown[];
+}
+
 function trip(code: string, status: TripSummary['status'], offset: number): TripSummary {
   const date = new Date();
   date.setDate(date.getDate() + offset);
@@ -58,41 +65,78 @@ describe('HomePage', () => {
   });
   afterEach(() => http.verify());
 
-  /** Responde los viajes; Fleet devuelve la unidad y el conductor de los viajes asignados.
+  /** Responde los viajes, Fleet, las ubicaciones, las alertas y las incidencias abiertas.
    *  Maneja la request de métricas si está pendiente (no se re-emite al reintentar viajes). */
-  function respond(trips: TripSummary[] | null, status = 200) {
-    http.match((req) => req.url.includes('/dashboard/metrics')).forEach((req) => req.flush(METRICS_RESPONSE));
+  function respond(trips: TripSummary[] | null, status = 200, extras: Extras = {}) {
+    fixture.detectChanges();
+    http
+      .match((req) => req.url.includes('/dashboard/metrics'))
+      .forEach((req) => req.flush({ ...METRICS_RESPONSE, ...extras.metrics }));
     http.expectOne(`${BASE}/vehicles`).flush([{ id: 'vehicle', plateNumber: 'ABC-123' }]);
     http.expectOne(`${BASE}/drivers`).flush([{ id: 'driver', fullName: 'Luis Quispe' }]);
+    http.expectOne(`${BASE}/trips/locations/latest`).flush(extras.locations ?? []);
+    http.expectOne(`${BASE}/maintenances/alerts`).flush(extras.alerts ?? []);
+    http
+      .expectOne((req) => req.url === `${BASE}/incidents` && req.params.get('status') === 'OPEN')
+      .flush(extras.incidents ?? []);
     if (status === 200) http.expectOne(TRIPS_URL).flush(trips);
     else http.expectOne(TRIPS_URL).flush(null, { status, statusText: 'Error' });
     fixture.detectChanges();
   }
 
-  it('summarizes the trips in route, the next departure and what lacks an assignment', () => {
+  it('shows the trip in route, the pending tiles and the trips of today', () => {
     expect(text()).toContain('Cargando el inicio');
-    respond([
-      trip('TRP-000001', 'IN_ROUTE', 0),
-      trip('TRP-000002', 'IN_ROUTE', -1),
-      trip('TRP-000003', 'SCHEDULED', 2),
-      trip('TRP-000004', 'FINISHED', -30),
-    ]);
+    respond(
+      [
+        trip('TRP-000001', 'IN_ROUTE', 0),
+        trip('TRP-000003', 'SCHEDULED', 0),
+        trip('TRP-000004', 'FINISHED', -30),
+      ],
+      200,
+      {
+        metrics: { pendingExpenses: 7, pendingSettlements: 2 },
+        locations: [
+          {
+            tripId: 'TRP-000001',
+            code: 'TRP-000001',
+            vehicleId: 'vehicle',
+            latitude: -12.05,
+            longitude: -77.04,
+            accuracyMeters: 10,
+            recordedAt: new Date(Date.now() - 4 * 60000).toISOString(),
+          },
+        ],
+        alerts: [
+          {
+            vehicleId: 'vehicle',
+            plateNumber: 'ABC-123',
+            state: 'OVERDUE',
+            nextMaintenanceDate: '2026-11-20',
+            message: 'Vencido',
+          },
+        ],
+      },
+    );
 
-    expect(text()).toContain('2 viajes en camino');
-    expect(text()).toContain('1 salida espera unidad y conductor.');
-    expect(text()).toContain('Lima a Chimbote');
+    expect(text()).toContain('Panel');
+    expect(text()).toContain('1 camión');
+    expect(text()).toContain('Lima a Arequipa');
+    expect(text()).toContain('Luis Quispe · ABC-123 · hace 4 min');
+    expect(text()).toContain('7 gastos');
+    expect(text()).toContain('2 por cerrar');
+    expect(text()).toContain('Vencido el 20 nov');
     expect(text()).toContain('Viajes de hoy');
-    expect(text()).toContain('TRP-000003 sin asignar');
-    expect(text()).toContain('ABC-123, Luis Quispe');
+    expect(text()).toContain('TRP-000003 · sin conductor');
     expect(text()).not.toContain('TRP-000004');
   });
 
-  it('shows the upcoming departures when nothing leaves today', () => {
+  it('says when no truck is in route and shows the upcoming departures', () => {
     respond([trip('TRP-000005', 'ASSIGNED', 3)]);
 
-    expect(text()).toContain('Ningún viaje en camino');
+    expect(text()).toContain('Ningún camión en ruta');
     expect(text()).toContain('Próximas salidas');
-    expect(text()).toContain('Nada pendiente por ahora.');
+    expect(text()).toContain('Al día');
+    expect(text()).toContain('0 abiertas');
   });
 
   it('offers a retry when the trips cannot be loaded', () => {

@@ -1,53 +1,202 @@
-.trips-dashboard {
+// Viajes del lienzo: encabezado de 40 px, barra con buscador, estados y mes, y la lista que
+// ocupa el resto del alto de la ventana con su propio desplazamiento.
+:host {
+  display: block;
+}
+
+.trips {
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  padding: 32px;
-  max-width: 960px;
+  gap: 16px;
+  height: calc(100dvh - 76px);
+  min-height: 480px;
 }
 
-.trips-dashboard__loading {
+.trips__head {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 40px;
 }
 
-.trips-dashboard__skeleton {
-  height: 52px;
-  border-radius: 8px;
-  background: var(--arc-surface);
-  animation: pulse 1.4s ease-in-out infinite;
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
-}
-
-.trips-dashboard__filters {
+.trips__title {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
+  align-items: baseline;
+  gap: 16px;
+  min-width: 0;
 
-.filter-chip {
-  padding: 6px 14px;
-  border-radius: 20px;
-  border: 1px solid var(--arc-border, #e0e0e0);
-  background: transparent;
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-  color: inherit;
-  transition: background 0.15s, border-color 0.15s;
-
-  &:hover {
-    background: var(--arc-surface);
+  h1 {
+    margin: 0;
+    font-size: 32px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 40px;
   }
 
-  &.filter-chip--active {
-    background: var(--arc-accent, #1a1a2e);
-    border-color: var(--arc-accent, #1a1a2e);
-    color: #fff;
+  span {
+    overflow: hidden;
+    color: var(--arc-muted);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.trips__action {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--btn-ink);
+  color: var(--btn-on-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--arc-dur-fast) ease;
+
+  &:hover:not(:disabled) {
+    background: var(--btn-ink-hover);
+  }
+
+  &:disabled {
+    background: var(--btn-disabled-bg);
+    color: var(--btn-disabled-text);
+    cursor: not-allowed;
+  }
+
+  svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+}
+
+.trips__toolbar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.trips__search,
+.trips__month {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  box-sizing: border-box;
+  border-radius: 20px;
+  background: var(--arc-surface);
+  color: var(--arc-muted);
+
+  svg {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--arc-accent);
+    outline-offset: 1px;
+  }
+}
+
+.trips__search {
+  flex: 0 1 300px;
+  padding: 0 16px;
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--arc-ink);
+    font: inherit;
+    font-size: 14px;
+
+    &::placeholder {
+      color: var(--arc-subtle);
+    }
+  }
+}
+
+.trips__spacer {
+  flex: 1;
+}
+
+.trips__month {
+  padding: 0 8px 0 16px;
+
+  select {
+    height: 100%;
+    padding-right: 4px;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--arc-ink);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+}
+
+.trips__list {
+  flex: 1;
+  min-height: 0;
+}
+
+.trips__loading {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 32px;
+}
+
+.trips__skeleton {
+  height: 56px;
+  border-radius: 16px;
+  background: var(--arc-surface);
+  animation: trips-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes trips-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trips__skeleton {
+    animation: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .trips {
+    height: auto;
+  }
+
+  .trips__search {
+    flex: 1 1 100%;
+  }
+
+  .trips__spacer {
+    display: none;
   }
 }

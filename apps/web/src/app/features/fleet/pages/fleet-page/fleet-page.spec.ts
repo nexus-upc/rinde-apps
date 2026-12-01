@@ -246,8 +246,8 @@ describe('FleetPage', () => {
 
     const healthUrl = `${environment.apiBaseUrl}/api/v1/vehicles/veh-01/maintenance-status`;
     http.expectOne(healthUrl).flush(MOCK_HEALTH);
-    const historyReq = http.expectOne((req) =>
-      req.url === `${environment.apiBaseUrl}/api/v1/vehicles/veh-01/history`,
+    const historyReq = http.expectOne(
+      (req) => req.url === `${environment.apiBaseUrl}/api/v1/vehicles/veh-01/history`,
     );
     historyReq.flush(VEHICLE_HISTORY_FIXTURE);
     fixture.detectChanges();
@@ -270,7 +270,9 @@ describe('FleetPage', () => {
     (root().querySelector('.vehicle-row button') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    http.expectOne(`${environment.apiBaseUrl}/api/v1/vehicles/veh-01/maintenance-status`).flush(MOCK_HEALTH);
+    http
+      .expectOne(`${environment.apiBaseUrl}/api/v1/vehicles/veh-01/maintenance-status`)
+      .flush(MOCK_HEALTH);
     http
       .expectOne((req) => req.url === `${environment.apiBaseUrl}/api/v1/vehicles/veh-01/history`)
       .flush(VEHICLE_HISTORY_FIXTURE);
@@ -334,7 +336,9 @@ describe('FleetPage', () => {
     (root().querySelector('.vehicle-row button') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    http.expectOne(`${environment.apiBaseUrl}/api/v1/vehicles/veh-01/maintenance-status`).flush(MOCK_HEALTH);
+    http
+      .expectOne(`${environment.apiBaseUrl}/api/v1/vehicles/veh-01/maintenance-status`)
+      .flush(MOCK_HEALTH);
     const partialHistory: VehicleHistory = {
       vehicleId: 'veh-01',
       nextMaintenanceDate: null,
@@ -359,10 +363,11 @@ describe('FleetPage', () => {
     fromInput.dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
-    const filteredReq = http.expectOne((req) =>
-      req.url === `${environment.apiBaseUrl}/api/v1/vehicles/veh-01/history` &&
-      req.params.get('from') === '2026-10-01' &&
-      req.params.get('to') === '2026-11-15',
+    const filteredReq = http.expectOne(
+      (req) =>
+        req.url === `${environment.apiBaseUrl}/api/v1/vehicles/veh-01/history` &&
+        req.params.get('from') === '2026-10-01' &&
+        req.params.get('to') === '2026-11-15',
     );
     filteredReq.flush(VEHICLE_HISTORY_FIXTURE);
     fixture.detectChanges();
@@ -376,7 +381,9 @@ describe('FleetPage', () => {
     (root().querySelector('.vehicle-row button') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    http.expectOne(`${environment.apiBaseUrl}/api/v1/vehicles/veh-01/maintenance-status`).flush(MOCK_HEALTH);
+    http
+      .expectOne(`${environment.apiBaseUrl}/api/v1/vehicles/veh-01/maintenance-status`)
+      .flush(MOCK_HEALTH);
     http
       .expectOne((req) => req.url === `${environment.apiBaseUrl}/api/v1/vehicles/veh-01/history`)
       .flush(
@@ -435,6 +442,8 @@ describe('FleetPage', () => {
     fixture.detectChanges();
 
     const alert = root().querySelector('.form-alert');
-    expect(alert?.textContent).toContain('La fecha del próximo mantenimiento no puede ser anterior a la fecha de ejecución.');
+    expect(alert?.textContent).toContain(
+      'La fecha del próximo mantenimiento no puede ser anterior a la fecha de ejecución.',
+    );
   });
 });

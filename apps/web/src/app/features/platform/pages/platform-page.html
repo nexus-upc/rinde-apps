@@ -50,8 +50,9 @@
     </p>
   }
   @if (section === 'audit') {
-    <div class="platform-tabs" role="group" aria-label="Origen de auditoría">
+    <div class="platform-tabs segmented" role="group" aria-label="Origen de auditoría">
       <button
+        class="segmented__item"
         type="button"
         [attr.aria-pressed]="auditSource() === 'identity'"
         [disabled]="store.request.pending()"
@@ -60,6 +61,7 @@
         Empresas
       </button>
       <button
+        class="segmented__item"
         type="button"
         [attr.aria-pressed]="auditSource() === 'billing'"
         [disabled]="store.request.pending()"

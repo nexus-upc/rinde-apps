@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { BrandMark } from '../../brand/brand-mark/brand-mark';
+import { BrandIcon } from '../../brand/brand-mark/brand-icon';
 
 const MESSAGES = {
   screens: 'Descargando tus pantallas',
@@ -8,18 +8,14 @@ const MESSAGES = {
 } as const;
 
 export type WorkspaceLoadingStep = keyof typeof MESSAGES;
-const ORDER: readonly WorkspaceLoadingStep[] = ['screens', 'fonts', 'opening'];
 
-/** Carga de entrada sobre el degradado de marca: logo, avance y el paso que está ocurriendo. */
+/** Carga de entrada del lienzo: símbolo de Rinde, anillo y el paso que está ocurriendo. */
 @Component({
   selector: 'app-workspace-loading',
-  imports: [BrandMark],
+  imports: [BrandIcon],
   template: `
     <div class="workspace-loading" [class.is-leaving]="leaving()" role="status" aria-live="polite">
-      <app-brand-mark tone="mono" [size]="48" />
-      <span class="workspace-loading__bar" aria-hidden="true">
-        <span [style.width.%]="progress()"></span>
-      </span>
+      <app-brand-icon [size]="40" />
       <span class="workspace-loading__line">
         <span class="workspace-loading__ring" aria-hidden="true"></span>
         <span>{{ message() }}</span>
@@ -34,7 +30,4 @@ export class WorkspaceLoading {
   readonly leaving = input(false);
   readonly step = input<WorkspaceLoadingStep>('screens');
   protected readonly message = computed(() => MESSAGES[this.step()]);
-  protected readonly progress = computed(
-    () => ((ORDER.indexOf(this.step()) + 1) / ORDER.length) * 100,
-  );
 }

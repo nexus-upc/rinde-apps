@@ -43,9 +43,7 @@ export class ExpenseApi {
   }
 
   getExpensesByTrip(tripId: string): Observable<Expense[]> {
-    return this.http.get<Expense[]>(
-      `${this.base}/trips/${encodeURIComponent(tripId)}/expenses`,
-    );
+    return this.http.get<Expense[]>(`${this.base}/trips/${encodeURIComponent(tripId)}/expenses`);
   }
 
   getExpense(id: string): Observable<Expense> {
@@ -57,10 +55,7 @@ export class ExpenseApi {
     return this.http.get(`${this.origin}${contentUrl}`, { responseType: 'blob' });
   }
 
-  updateExpenseStatus(
-    id: string,
-    payload: UpdateExpenseStatusPayload,
-  ): Observable<Expense> {
+  updateExpenseStatus(id: string, payload: UpdateExpenseStatusPayload): Observable<Expense> {
     return this.http.patch<Expense>(
       `${this.base}/expenses/${encodeURIComponent(id)}/status`,
       payload,

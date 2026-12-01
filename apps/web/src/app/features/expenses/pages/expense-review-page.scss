@@ -1,36 +1,143 @@
+// Gastos del lienzo: encabezado, barra con estados y filtros en píldoras, y dos columnas
+// (lista y comprobante) que llenan el alto de la ventana.
 :host {
   display: block;
   min-width: 0;
 }
 
 .expenses-inbox {
-  display: grid;
-  gap: 24px;
-  max-width: 1160px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: calc(100dvh - 76px);
+  min-height: 520px;
+}
+
+.inbox-head {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: 16px;
+  min-width: 0;
+  min-height: 40px;
+
+  h1 {
+    margin: 0;
+    font-size: 32px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 40px;
+  }
+
+  span {
+    overflow: hidden;
+    color: var(--arc-muted);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.inbox-toolbar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.inbox-toolbar__spacer {
+  flex: 1;
+}
+
+.inbox-toolbar__clear {
+  padding: 0 8px;
+  font-size: 13px;
+}
+
+.inbox-pick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 10px 0 14px;
+  border-radius: 20px;
+  background: var(--arc-surface);
+  color: var(--arc-muted);
+  font-size: 14px;
+
+  &:focus-within {
+    outline: 2px solid var(--arc-accent);
+    outline-offset: 1px;
+  }
+
+  // Cada selector mide lo que muestra ("Viaje: Todos"), no su opción más larga.
+  select,
+  input {
+    min-width: 0;
+    max-width: 200px;
+    field-sizing: content;
+    height: 100%;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--arc-ink);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  svg {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &--dates {
+    gap: 4px;
+
+    input {
+      width: 126px;
+      font-size: 13px;
+    }
+  }
+}
+
+.inbox-pick__label::after {
+  content: ':';
 }
 
 .inbox-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  align-items: start;
-  gap: 20px;
+  flex: 1;
+  grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
+  gap: 16px;
+  min-height: 0;
 }
 
 .inbox-grid__list {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   min-width: 0;
+  min-height: 0;
 }
 
 .inbox-loading {
   display: grid;
+  flex: 1;
+  place-content: center;
   justify-items: center;
   gap: 12px;
-  min-height: 240px;
   padding: 32px 20px;
-  border-radius: var(--arc-radius-card);
-  background: var(--arc-surface-soft);
+  border-radius: 24px;
+  background: var(--arc-surface);
   text-align: center;
 
   h2 {
@@ -68,8 +175,16 @@
   }
 }
 
-@media (max-width: 1120px) {
+@media (max-width: 1100px) {
+  .expenses-inbox {
+    height: auto;
+  }
+
   .inbox-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .inbox-toolbar__spacer {
+    display: none;
   }
 }

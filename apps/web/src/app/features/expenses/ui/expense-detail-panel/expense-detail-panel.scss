@@ -1,28 +1,40 @@
+// Comprobante del lienzo: panel gris de radio 24 con la cabecera, el comprobante sobre gris
+// oscuro, la observación y las dos acciones al pie.
 :host {
-  display: block;
+  display: flex;
   min-width: 0;
+  min-height: 0;
 }
 
 .detail-card {
-  display: grid;
-  align-content: start;
-  gap: 20px;
-  padding: 24px;
-  border: 1px solid var(--arc-border);
-  border-radius: var(--arc-radius-card);
-  background: var(--arc-card);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 20px;
+  overflow-y: auto;
+  border-radius: 24px;
+  background: var(--arc-surface);
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .detail-card__head {
   display: flex;
-  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
 }
 
 .detail-card__titles {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 4px;
   min-width: 0;
 
@@ -34,23 +46,43 @@
   }
 }
 
+.detail-card__trip {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--arc-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail-card__amount {
+  flex: none;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 28px;
+}
+
 .proof-box {
   display: grid;
+  flex: 1 1 auto;
+  place-content: center;
   justify-items: center;
-  gap: 10px;
-  padding: 20px 16px;
-  border: 1px dashed var(--arc-border-strong);
-  border-radius: var(--arc-radius-row);
-  background: var(--arc-surface-soft);
+  gap: 8px;
+  min-height: 160px;
+  padding: 16px;
+  border-radius: 16px;
+  background: #e9e8e6;
   text-align: center;
 }
 
 .proof-box__icon {
-  color: var(--arc-fill);
+  color: var(--arc-subtle);
 }
 
 .proof-box__name {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   overflow-wrap: anywhere;
 }
@@ -59,15 +91,15 @@
   display: grid;
   place-items: center;
   width: 100%;
-  max-height: 280px;
+  max-height: 300px;
   overflow: hidden;
-  border-radius: var(--arc-radius-control);
-  background: var(--arc-bg);
 
   img {
     display: block;
     max-width: 100%;
-    max-height: 280px;
+    max-height: 300px;
+    border-radius: 4px;
+    box-shadow: 0 8px 24px color-mix(in srgb, #1c1917 12%, transparent);
     object-fit: contain;
   }
 }
@@ -76,11 +108,12 @@
   display: grid;
   gap: 4px;
   padding: 12px 14px;
-  border-radius: var(--arc-radius-row);
+  border-radius: 12px;
   background: var(--arc-danger-bg);
   color: var(--arc-danger);
 
   p {
+    margin: 0;
     font-size: 13px;
     line-height: 18px;
     overflow-wrap: anywhere;
@@ -94,8 +127,8 @@
 
 .detail-card__locked {
   padding: 12px 14px;
-  border-radius: var(--arc-radius-row);
-  background: var(--arc-surface);
+  border-radius: 12px;
+  background: #ffffff;
   color: var(--arc-muted);
   font-size: 13px;
   line-height: 18px;
@@ -104,54 +137,48 @@
 .detail-card__textarea {
   box-sizing: border-box;
   width: 100%;
-  min-height: 88px;
-  padding: 10px 12px;
-  border: 1px solid var(--arc-border-strong);
-  border-radius: var(--arc-radius-control);
-  background: var(--arc-bg);
+  min-height: 72px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: #ffffff;
   color: var(--arc-ink);
+  font: inherit;
   font-size: 14px;
   line-height: 20px;
   resize: vertical;
 
   &:focus {
-    border-color: var(--arc-accent);
-    box-shadow: 0 0 0 3px var(--arc-focus-ring);
-    outline: 0;
+    outline: 2px solid var(--arc-accent);
+    outline-offset: 1px;
   }
 
   &--invalid {
-    border-color: var(--arc-danger);
+    box-shadow: inset 0 0 0 1px var(--arc-danger);
   }
 }
 
 .detail-card__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+
+  button {
+    min-height: 44px;
+    border-radius: 22px;
+  }
 }
 
 .detail-card__empty {
   display: grid;
+  flex: 1;
+  place-content: center;
   gap: 8px;
+  text-align: center;
 
   h2 {
     margin: 0;
     font-size: 18px;
     font-weight: 600;
-  }
-}
-
-@media (max-width: 640px) {
-  .detail-card {
-    padding: 18px;
-  }
-
-  .detail-card__actions {
-    flex-direction: column;
-
-    button {
-      width: 100%;
-    }
   }
 }

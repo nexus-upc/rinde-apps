@@ -176,8 +176,10 @@ describe('ExpenseReviewPage', () => {
     const host = fixture.nativeElement as HTMLElement;
     expect(host.querySelector('[aria-label="Resumen de gastos del viaje"]')).toBeNull();
 
-    const selects = host.querySelectorAll('select');
-    const tripSelect = selects[1] as HTMLSelectElement;
+    const tripLabel = Array.from(host.querySelectorAll('.inbox-pick')).find(
+      (label) => label.querySelector('.inbox-pick__label')?.textContent?.trim() === 'Viaje',
+    );
+    const tripSelect = tripLabel?.querySelector('select') as HTMLSelectElement;
     tripSelect.value = tripId;
     tripSelect.dispatchEvent(new Event('change'));
 
@@ -316,12 +318,10 @@ describe('ExpenseReviewPage', () => {
     fixture.detectChanges();
     flushInitialLoad(EXPENSE_PAGE_FIXTURE);
 
-    http
-      .expectOne(EVIDENCE_URL)
-      .flush(new Blob(['{}'], { type: 'application/problem+json' }), {
-        status: 404,
-        statusText: 'Not Found',
-      });
+    http.expectOne(EVIDENCE_URL).flush(new Blob(['{}'], { type: 'application/problem+json' }), {
+      status: 404,
+      statusText: 'Not Found',
+    });
     fixture.detectChanges();
 
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
