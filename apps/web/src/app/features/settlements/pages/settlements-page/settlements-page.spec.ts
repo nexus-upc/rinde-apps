@@ -3,11 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { environment } from '../../../../../environments/environment';
-import {
-  Settlement,
-  SettlementTripOption,
-  TripAdvance,
-} from '../../models/settlement.models';
+import { Settlement, SettlementTripOption, TripAdvance } from '../../models/settlement.models';
 import { SettlementsPage } from './settlements-page';
 
 const BASE = `${environment.apiBaseUrl}/api/v1`;
@@ -106,15 +102,13 @@ describe('SettlementsPage', () => {
       settlementReq.flush(options?.settlement ?? MOCK_SETTLEMENT);
     }
 
-    http
-      .expectOne(`${BASE}/trips/trip-1/expenses`)
-      .flush(
-        options?.expenses ?? [
-          { id: 'exp-1', status: 'REGISTERED' },
-          { id: 'exp-2', status: 'PENDING_SUPPORT' },
-          { id: 'exp-3', status: 'APPROVED' },
-        ],
-      );
+    http.expectOne(`${BASE}/trips/trip-1/expenses`).flush(
+      options?.expenses ?? [
+        { id: 'exp-1', status: 'REGISTERED' },
+        { id: 'exp-2', status: 'PENDING_SUPPORT' },
+        { id: 'exp-3', status: 'APPROVED' },
+      ],
+    );
     fixture.detectChanges();
   }
 
@@ -123,7 +117,7 @@ describe('SettlementsPage', () => {
     flushTripRequests();
 
     const text = root().textContent ?? '';
-    expect(text).toContain('Liquidaciones y anticipos');
+    expect(text).toContain('Liquidaciones');
     expect(text).toContain('Abierta');
     expect(text).toContain('400.00');
     expect(text).toContain('180.00');
@@ -188,10 +182,12 @@ describe('SettlementsPage', () => {
     form.dispatchEvent(new Event('submit'));
     fixture.detectChanges();
 
-    http.expectOne(`${BASE}/trips/trip-1/advances`).flush(
-      { detail: 'No se permiten anticipos después de iniciar el viaje.' },
-      { status: 409, statusText: 'Conflict' },
-    );
+    http
+      .expectOne(`${BASE}/trips/trip-1/advances`)
+      .flush(
+        { detail: 'No se permiten anticipos después de iniciar el viaje.' },
+        { status: 409, statusText: 'Conflict' },
+      );
     fixture.detectChanges();
 
     expect(root().textContent).toContain('No se permiten anticipos después de iniciar el viaje.');

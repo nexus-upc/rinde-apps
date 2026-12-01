@@ -61,7 +61,9 @@
     </div>
 
     <div class="field">
-      <label class="field__label" for="tf-weight">Peso de carga (kg) <span class="field__optional">Opcional</span></label>
+      <label class="field__label" for="tf-weight"
+        >Peso de carga (kg) <span class="field__optional">Opcional</span></label
+      >
       <input
         id="tf-weight"
         class="field__input"
@@ -89,12 +91,16 @@
     </div>
 
     <div class="trip-form__actions">
-      <button uiButton variant="secondary" type="button" [disabled]="busy()" (click)="cancelled.emit()">
+      <button
+        uiButton
+        variant="secondary"
+        type="button"
+        [disabled]="busy()"
+        (click)="cancelled.emit()"
+      >
         Cancelar
       </button>
-      <button uiButton type="submit" [loading]="busy()" [disabled]="busy()">
-        Programar viaje
-      </button>
+      <button uiButton type="submit" [loading]="busy()" [disabled]="busy()">Programar viaje</button>
     </div>
   </form>
 </section>

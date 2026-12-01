@@ -246,8 +246,8 @@ describe('FleetPage', () => {
 
     const healthUrl = `${environment.apiBaseUrl}/api/v1/vehicles/veh-01/maintenance-status`;
     http.expectOne(healthUrl).flush(MOCK_HEALTH);
-    const historyReq = http.expectOne((req) =>
-      req.url === `${environment.apiBaseUrl}/api/v1/vehicles/veh-01/history`,
+    const historyReq = http.expectOne(
+      (req) => req.url === `${environment.apiBaseUrl}/api/v1/vehicles/veh-01/history`,
     );
     historyReq.flush(VEHICLE_HISTORY_FIXTURE);
     fixture.detectChanges();
@@ -270,7 +270,9 @@ describe('FleetPage', () => {
     (root().querySelector('.vehicle-row button') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    http.expectOne(`${environment.apiBaseUrl}/api/v1/vehicles/veh-01/maintenance-status`).flush(MOCK_HEALTH);
+    http
+      .expectOne(`${environment.apiBaseUrl}/api/v1/vehicles/veh-01/maintenance-status`)
+      .flush(MOCK_HEALTH);
     http
       .expectOne((req) => req.url === `${environment.apiBaseUrl}/api/v1/vehicles/veh-01/history`)
       .flush(VEHICLE_HISTORY_FIXTURE);
@@ -294,13 +296,49 @@ describe('FleetPage', () => {
     expect(timelineItems.item(2)?.querySelector('.timeline__badge')).toBeNull();
   });
 
-  it('shows partial availability banner without technical codes and filters history by dates', () => {
+  it('displays Liquidado label for SETTLED trip status in vehicle history', () => {
     flushInitialLoad();
 
     (root().querySelector('.vehicle-row button') as HTMLButtonElement).click();
     fixture.detectChanges();
 
     http.expectOne(`${environment.apiBaseUrl}/api/v1/vehicles/veh-01/maintenance-status`).flush(MOCK_HEALTH);
+    const settledHistory: VehicleHistory = {
+      vehicleId: 'veh-01',
+      nextMaintenanceDate: null,
+      items: [
+        {
+          type: 'TRIP',
+          id: 'trip-settled-1',
+          date: '2026-11-28T14:51:13Z',
+          title: 'TRP-000001 Lima a Chiclayo',
+          status: 'SETTLED',
+          detail: 'Productos alimenticios no perecibles',
+        },
+      ],
+      partial: false,
+      unavailableSources: [],
+    };
+    http
+      .expectOne((req) => req.url === `${environment.apiBaseUrl}/api/v1/vehicles/veh-01/history`)
+      .flush(settledHistory);
+    fixture.detectChanges();
+
+    const modalText = root().querySelector('app-vehicle-detail-modal')?.textContent ?? '';
+    expect(modalText).toContain('Liquidado');
+    expect(modalText).not.toContain('Registrado');
+    expect(modalText).not.toContain('SETTLED');
+  });
+
+  it('shows partial availability banner without technical codes and filters history by dates', () => {
+    flushInitialLoad();
+
+    (root().querySelector('.vehicle-row button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    http
+      .expectOne(`${environment.apiBaseUrl}/api/v1/vehicles/veh-01/maintenance-status`)
+      .flush(MOCK_HEALTH);
     const partialHistory: VehicleHistory = {
       vehicleId: 'veh-01',
       nextMaintenanceDate: null,
@@ -325,10 +363,11 @@ describe('FleetPage', () => {
     fromInput.dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
-    const filteredReq = http.expectOne((req) =>
-      req.url === `${environment.apiBaseUrl}/api/v1/vehicles/veh-01/history` &&
-      req.params.get('from') === '2026-10-01' &&
-      req.params.get('to') === '2026-11-15',
+    const filteredReq = http.expectOne(
+      (req) =>
+        req.url === `${environment.apiBaseUrl}/api/v1/vehicles/veh-01/history` &&
+        req.params.get('from') === '2026-10-01' &&
+        req.params.get('to') === '2026-11-15',
     );
     filteredReq.flush(VEHICLE_HISTORY_FIXTURE);
     fixture.detectChanges();
@@ -342,7 +381,9 @@ describe('FleetPage', () => {
     (root().querySelector('.vehicle-row button') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    http.expectOne(`${environment.apiBaseUrl}/api/v1/vehicles/veh-01/maintenance-status`).flush(MOCK_HEALTH);
+    http
+      .expectOne(`${environment.apiBaseUrl}/api/v1/vehicles/veh-01/maintenance-status`)
+      .flush(MOCK_HEALTH);
     http
       .expectOne((req) => req.url === `${environment.apiBaseUrl}/api/v1/vehicles/veh-01/history`)
       .flush(
@@ -401,6 +442,8 @@ describe('FleetPage', () => {
     fixture.detectChanges();
 
     const alert = root().querySelector('.form-alert');
-    expect(alert?.textContent).toContain('La fecha del próximo mantenimiento no puede ser anterior a la fecha de ejecución.');
+    expect(alert?.textContent).toContain(
+      'La fecha del próximo mantenimiento no puede ser anterior a la fecha de ejecución.',
+    );
   });
 });

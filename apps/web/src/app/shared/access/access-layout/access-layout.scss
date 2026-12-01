@@ -1,54 +1,108 @@
-// Una sola columna de 360 en el centro de la página, en ambos ejes. Al cambiar de paso,
-// GlideOnResize desliza el bloque hasta su nuevo centro en lugar de saltar.
+// Acceso del lienzo: encabezado de 88 px y contenido centrado. Los colores piedra se definen
+// aquí para que las páginas proyectadas (campos, botones, enlaces) los hereden.
 .access {
-  position: relative;
+  --arc-ink: #1c1917;
+  --arc-fill: #1c1917;
+  --arc-fill-hover: #292524;
+  --arc-on-fill: #ffffff;
+  --arc-surface: #f5f5f4;
+  --arc-surface-hover: #ecebea;
+  --arc-border: #e7e5e4;
+  --arc-border-strong: #d6d3d1;
+  --arc-muted: #57534e;
+  --arc-subtle: #78716c;
+  --arc-faint: #a8a29e;
+  --arc-accent: #c15f3c;
+  --arc-focus-ring: #c15f3c;
+
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
   min-height: 100vh;
   min-height: 100dvh;
-  padding: 96px 16px;
-  background: var(--arc-bg);
+  background: #ffffff;
+  color: var(--arc-ink);
+  font-family: var(--arc-font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.access__top {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 88px;
+  padding: 24px 40px;
+}
+
+.access__logo {
+  display: flex;
+  align-items: center;
+  height: 40px;
   color: var(--arc-ink);
 }
 
-.access__brand {
-  position: absolute;
-  top: 16px;
-  left: 16px;
+.access__corner,
+.access__switch {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  border: 0;
+  background: transparent;
+  color: var(--arc-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--arc-accent);
+  }
 }
 
-.access__column {
+.access__corner {
+  gap: 8px;
+  padding: 0;
+
+  svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+.access__switch {
+  padding: 0 16px;
+  border-radius: 20px;
+}
+
+.access__main {
   box-sizing: border-box;
-  width: 100%;
-  max-width: 360px;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px 88px;
+
+  &--top {
+    justify-content: flex-start;
+    padding-bottom: 48px;
+  }
 }
 
-.access__panel {
-  display: grid;
-  gap: 20px;
-}
-
-.access__copyright {
-  position: absolute;
-  bottom: 16px;
-  left: 16px;
-  margin: 0;
-  color: var(--arc-muted);
-  font-size: 12px;
-  line-height: 16px;
-}
-
-@media (min-width: 768px) {
-  .access__brand {
-    top: 24px;
-    left: 24px;
+@media (max-width: 640px) {
+  .access__top {
+    height: 72px;
+    padding: 16px;
   }
 
-  .access__copyright {
-    bottom: 24px;
-    left: 24px;
+  .access__main {
+    justify-content: flex-start;
+    padding: 24px 16px 48px;
   }
 }

@@ -56,36 +56,62 @@ describe('Access flows', () => {
   }
 
   function title(fixture: ComponentFixture<unknown>): string | null {
-    return root(fixture).querySelector('h1')?.getAttribute('aria-label') ?? null;
+    const heading = root(fixture).querySelector('h1');
+    return heading?.getAttribute('aria-label') ?? heading?.textContent?.trim() ?? null;
   }
 
   describe('Register', () => {
-    it('validates each step before moving on and sends the whole tenant at the end', () => {
-      const fixture = setup(Register);
+    function startWithEmail(fixture: ComponentFixture<unknown>): void {
+      const button = Array.from(root(fixture).querySelectorAll('button')).find((item) =>
+        item.textContent?.includes('Continuar con correo'),
+      ) as HTMLButtonElement;
+      button.click();
+      fixture.detectChanges();
+    }
 
+    function fill(fixture: ComponentFixture<unknown>, ruc = '20612345671'): void {
+      type(fixture, 'ruc', ruc);
       type(fixture, 'tradeName', 'Transportes Andes SAC');
-      type(fixture, 'ruc', '2061');
+      type(fixture, 'firstName', 'Ana');
+      type(fixture, 'lastName', 'Rojas Paz');
+      type(fixture, 'administratorEmail', 'ana@andes.pe');
+      type(fixture, 'password', 'Clave-Segura-2026');
+    }
+
+    it('starts with the ways to sign up and warns that Google is not available yet', () => {
+      const fixture = setup(Register);
+      expect(title(fixture)).toBe('Registra tu empresa');
+      expect(root(fixture).querySelector('#ruc')).toBeNull();
+
+      const google = Array.from(root(fixture).querySelectorAll('button')).find((item) =>
+        item.textContent?.includes('Continuar con Google'),
+      ) as HTMLButtonElement;
+      google.click();
+      fixture.detectChanges();
+      expect(root(fixture).textContent).toContain(
+        'Esta forma de registro todavía no está disponible.',
+      );
+
+      startWithEmail(fixture);
+      expect(root(fixture).querySelector('#ruc')).not.toBeNull();
+    });
+
+    it('validates the whole form and sends the tenant with the full name joined', () => {
+      const fixture = setup(Register);
+      startWithEmail(fixture);
+      fill(fixture, '2061');
       submit(fixture);
       expect(root(fixture).textContent).toContain('El RUC debe tener 11 dígitos numéricos.');
+      http.expectNone(`${API}/tenants`);
 
       type(fixture, 'ruc', '20612345671');
-      submit(fixture);
-      expect(title(fixture)).toBe('¿Cómo te llamas?');
-
-      type(fixture, 'administratorFullName', 'Ana Rojas');
-      submit(fixture);
-      expect(title(fixture)).toBe('Hola, Ana');
-
-      type(fixture, 'administratorEmail', 'ana@andes.pe');
-      submit(fixture);
-      type(fixture, 'password', 'Clave-Segura-2026');
       submit(fixture);
 
       const request = http.expectOne(`${API}/tenants`);
       expect(request.request.body).toEqual({
         tradeName: 'Transportes Andes SAC',
         ruc: '20612345671',
-        administratorFullName: 'Ana Rojas',
+        administratorFullName: 'Ana Rojas Paz',
         administratorEmail: 'ana@andes.pe',
         password: 'Clave-Segura-2026',
       });
@@ -106,14 +132,8 @@ describe('Access flows', () => {
 
     it('shows the backend message when the RUC is already registered', () => {
       const fixture = setup(Register);
-      type(fixture, 'tradeName', 'Andes');
-      type(fixture, 'ruc', '20612345671');
-      submit(fixture);
-      type(fixture, 'administratorFullName', 'Ana Rojas');
-      submit(fixture);
-      type(fixture, 'administratorEmail', 'ana@andes.pe');
-      submit(fixture);
-      type(fixture, 'password', 'Clave-Segura-2026');
+      startWithEmail(fixture);
+      fill(fixture);
       submit(fixture);
 
       http

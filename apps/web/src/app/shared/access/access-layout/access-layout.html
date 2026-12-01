@@ -1,11 +1,30 @@
-<main class="access">
-  <app-brand-mark class="access__brand" />
+<div class="access">
+  <header class="access__top">
+    @if (backPath(); as path) {
+      <a class="access__corner" [routerLink]="path">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+        Atrás
+      </a>
+    } @else if (backButton()) {
+      <button class="access__corner" type="button" (click)="back.emit()">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+        Atrás
+      </button>
+    } @else {
+      <a class="access__logo" routerLink="/sign-in" aria-label="Rinde, ir al inicio de sesión">
+        <app-brand-mark [size]="26" tone="mono" />
+      </a>
+    }
+    @if (linkPath(); as path) {
+      <a class="access__switch" [routerLink]="path">{{ linkLabel() }}</a>
+    }
+  </header>
 
-  <section class="access__column" appGlideOnResize>
-    <div class="access__panel">
-      <ng-content />
-    </div>
-  </section>
-
-  <p class="access__copyright">© 2026 NEXUS</p>
-</main>
+  <main class="access__main" [class.access__main--top]="align() === 'top'">
+    <ng-content />
+  </main>
+</div>

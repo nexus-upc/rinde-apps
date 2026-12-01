@@ -92,81 +92,67 @@ describe('SignIn', () => {
     ) as HTMLButtonElement;
   }
 
-  function startWithEmail(): void {
-    button('Continuar con correo').click();
-    fixture.detectChanges();
-  }
-
-  function continueTo(email: string): void {
-    startWithEmail();
+  function fillAndSubmit(email: string, password: string): void {
     type('email', email);
+    type('password', password);
     submit();
   }
 
-  it('starts by choosing the email method, without asking for the email yet', () => {
+  it('shows email and password on the same screen, with the other ways to sign in', () => {
     createFixture();
 
-    expect(field('email')).toBeNull();
-    startWithEmail();
-
-    expect(fixture.nativeElement.querySelector('h1').getAttribute('aria-label')).toBe('Tu correo');
+    expect(fixture.nativeElement.querySelector('h1').textContent.trim()).toBe(
+      'Inicia sesión en Rinde',
+    );
     expect(field('email')).not.toBeNull();
-
-    button('Otra forma de entrar').click();
-    fixture.detectChanges();
-    expect(field('email')).toBeNull();
+    expect(field('password')).not.toBeNull();
+    expect(text()).toContain('Continuar con Google');
+    expect(text()).toContain('Recibir un enlace por correo');
+    expect(fixture.nativeElement.querySelector('a[href="/register"]')).not.toBeNull();
   });
 
-  it('asks for the email and shows the required message in Spanish', () => {
+  it('warns that Google sign-in is not available yet', () => {
     createFixture();
-    startWithEmail();
+    button('Continuar con Google').click();
+    fixture.detectChanges();
+
+    expect(text()).toContain('Esta forma de ingresar todavía no está disponible.');
+    http.expectNone(SIGN_IN_URL);
+  });
+
+  it('shows and hides the password', () => {
+    createFixture();
+    const toggle = fixture.nativeElement.querySelector(
+      '.access-password__toggle',
+    ) as HTMLButtonElement;
+    expect(field('password').type).toBe('password');
+
+    toggle.click();
+    fixture.detectChanges();
+    expect(field('password').type).toBe('text');
+    expect(toggle.getAttribute('aria-label')).toBe('Ocultar contraseña');
+  });
+
+  it('asks for both fields and shows the messages in Spanish', () => {
+    createFixture();
     submit();
 
     expect(text()).toContain('Ingrese su correo electrónico.');
-    expect(field('password')).toBeNull();
+    expect(text()).toContain('Ingrese su contraseña.');
     http.expectNone(SIGN_IN_URL);
   });
 
-  it('rejects an email with an invalid format and stays on the first step', () => {
+  it('rejects an email with an invalid format', () => {
     createFixture();
-    continueTo('ana.rojas');
+    fillAndSubmit('ana.rojas', 'clave');
 
     expect(text()).toContain('Ingrese un correo electrónico válido.');
-    expect(field('password')).toBeNull();
-    http.expectNone(SIGN_IN_URL);
-  });
-
-  it('moves to the password step showing the email, and can go back to change it', () => {
-    createFixture();
-    continueTo('admin@rinde.test');
-
-    expect(fixture.nativeElement.querySelector('h1').getAttribute('aria-label')).toBe(
-      'Hola de nuevo',
-    );
-    expect(text()).toContain('admin@rinde.test');
-    expect(field('password')).not.toBeNull();
-
-    button('Cambiar').click();
-    fixture.detectChanges();
-
-    expect(field('email').value).toBe('admin@rinde.test');
-    expect(field('password')).toBeNull();
-  });
-
-  it('requires the password before sending', () => {
-    createFixture();
-    continueTo('admin@rinde.test');
-    submit();
-
-    expect(text()).toContain('Ingrese su contraseña.');
     http.expectNone(SIGN_IN_URL);
   });
 
   it('shows the backend detail when the credentials are wrong', () => {
     createFixture();
-    continueTo('admin@rinde.test');
-    type('password', 'incorrecta');
-    submit();
+    fillAndSubmit('admin@rinde.test', 'incorrecta');
 
     http.expectOne(SIGN_IN_URL).flush(
       {
@@ -187,9 +173,7 @@ describe('SignIn', () => {
   it('shows the spinner while the request is pending and goes to the home page on success', async () => {
     createFixture();
     const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
-    continueTo('admin@rinde.test');
-    type('password', 'clave-de-prueba');
-    submit();
+    fillAndSubmit('admin@rinde.test', 'clave-de-prueba');
 
     expect(submitButton().disabled).toBe(true);
     expect(submitButton().getAttribute('aria-busy')).toBe('true');
@@ -204,17 +188,8 @@ describe('SignIn', () => {
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith('/home'));
   });
 
-  it('announces the title once and animates its words separately', () => {
-    createFixture();
-    const title = fixture.nativeElement.querySelector('h1') as HTMLElement;
-
-    expect(title.getAttribute('aria-label')).toBe('Inicia sesión en Rinde');
-    expect(title.querySelectorAll('.arc-entrance-word[aria-hidden="true"]').length).toBe(4);
-  });
-
   it('waits until the person types before warning about the email', () => {
     createFixture();
-    startWithEmail();
     field('email').dispatchEvent(new Event('blur'));
     fixture.detectChanges();
     expect(text()).not.toContain('Ingrese su correo electrónico.');

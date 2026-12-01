@@ -20,11 +20,11 @@
   </app-page-header>
 
   <section class="filters" aria-label="Filtros de notificaciones">
-    <div class="chips" role="group" aria-label="Tipo de aviso">
+    <div class="segmented" role="group" aria-label="Tipo de aviso">
       @for (option of typeOptions; track option.label) {
         <button
           type="button"
-          class="chip"
+          class="segmented__item"
           [attr.aria-pressed]="store.typeFilter() === option.value"
           (click)="store.setTypeFilter(option.value)"
         >

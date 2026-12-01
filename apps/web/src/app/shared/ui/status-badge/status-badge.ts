@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 export type StatusBadgeTone = 'neutral' | 'success' | 'wait' | 'danger';
 
-/** Etiqueta de estado con texto obligatorio y par de color de los tokens. */
+/** Etiqueta de estado del lienzo (28 px) con texto obligatorio y par de color de los tokens. */
 @Component({
   selector: 'app-status-badge',
   template: `<span class="status-badge" [class]="'status-badge status-badge--' + tone()">{{
@@ -16,9 +16,10 @@ export type StatusBadgeTone = 'neutral' | 'success' | 'wait' | 'danger';
     .status-badge {
       display: inline-flex;
       align-items: center;
-      min-height: 24px;
-      padding: 2px 10px;
-      border-radius: var(--arc-radius-pill);
+      height: 28px;
+      box-sizing: border-box;
+      padding: 0 12px;
+      border-radius: 14px;
       font-size: 12px;
       font-weight: 500;
       line-height: 16px;
@@ -37,7 +38,7 @@ export type StatusBadgeTone = 'neutral' | 'success' | 'wait' | 'danger';
 
     .status-badge--wait {
       background: var(--arc-wait-bg);
-      color: var(--arc-wait);
+      color: var(--arc-wait-ink);
     }
 
     .status-badge--danger {

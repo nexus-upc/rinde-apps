@@ -2,12 +2,7 @@ export type DeliveryMethod = 'CASH' | 'TRANSFER';
 
 export type SettlementStatus = 'OPEN' | 'CLOSED';
 
-export type SettlementTripStatus =
-  | 'SCHEDULED'
-  | 'ASSIGNED'
-  | 'IN_ROUTE'
-  | 'FINISHED'
-  | 'SETTLED';
+export type SettlementTripStatus = 'SCHEDULED' | 'ASSIGNED' | 'IN_ROUTE' | 'FINISHED' | 'SETTLED';
 
 export const DELIVERY_METHOD_LABELS: Readonly<Record<DeliveryMethod, string>> = {
   CASH: 'Efectivo',

@@ -1,15 +1,46 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { TRIP_STATUS_LABELS, TripSummary } from '../../models/trip.models';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { TripStatus, TripSummary } from '../../models/trip.models';
 
-/** Lista de viajes: recibe filas y emite el id del viaje seleccionado. */
+const dayFormat = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short' });
+
+const STATUS: Record<TripStatus, string> = {
+  SCHEDULED: 'Sin asignar',
+  ASSIGNED: 'Programado',
+  IN_ROUTE: 'En ruta',
+  FINISHED: 'Terminado',
+  SETTLED: 'Liquidado',
+};
+
+/** Lista de viajes del lienzo: filas grises de 56 px con código, ruta, conductor, vehículo, salida y estado. */
 @Component({
   selector: 'app-trip-list',
+  imports: [RouterLink],
   templateUrl: './trip-list.html',
   styleUrl: './trip-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TripList {
   readonly trips = input.required<readonly TripSummary[]>();
-  readonly tripSelected = output<string>();
-  protected readonly statusLabels = TRIP_STATUS_LABELS;
+  readonly plates = input<ReadonlyMap<string, string>>(new Map());
+  readonly drivers = input<ReadonlyMap<string, string>>(new Map());
+
+  protected status(trip: TripSummary): string {
+    return STATUS[trip.status];
+  }
+
+  protected driver(trip: TripSummary): string | null {
+    if (!trip.driverId) return null;
+    return this.drivers().get(trip.driverId) ?? 'Conductor asignado';
+  }
+
+  protected plate(trip: TripSummary): string {
+    if (!trip.vehicleId) return 'Sin unidad';
+    return this.plates().get(trip.vehicleId) ?? 'Asignada';
+  }
+
+  protected day(trip: TripSummary): string {
+    const [year, month, day] = trip.departureDate.split('-').map(Number);
+    return dayFormat.format(new Date(year ?? 0, (month ?? 1) - 1, day ?? 1)).replace('.', '');
+  }
 }

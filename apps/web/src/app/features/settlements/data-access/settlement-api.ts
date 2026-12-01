@@ -34,9 +34,7 @@ export class SettlementApi {
   }
 
   getSettlementByTrip(tripId: string): Observable<Settlement> {
-    return this.http.get<Settlement>(
-      `${this.base}/trips/${encodeURIComponent(tripId)}/settlement`,
-    );
+    return this.http.get<Settlement>(`${this.base}/trips/${encodeURIComponent(tripId)}/settlement`);
   }
 
   getSettlementById(settlementId: string): Observable<Settlement> {
@@ -67,9 +65,9 @@ export class SettlementApi {
 
   /** Descarga el archivo CSV de liquidación autenticado con JWT. */
   exportSettlementCsv(settlementId: string): Observable<HttpResponse<Blob>> {
-    return this.http.get(
-      `${this.base}/settlements/${encodeURIComponent(settlementId)}/export`,
-      { responseType: 'blob', observe: 'response' },
-    );
+    return this.http.get(`${this.base}/settlements/${encodeURIComponent(settlementId)}/export`, {
+      responseType: 'blob',
+      observe: 'response',
+    });
   }
 }

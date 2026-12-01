@@ -1,36 +1,32 @@
 <div class="expenses-inbox">
-  <app-page-header
-    title="Bandeja de gastos"
-    description="Revisa todos los comprobantes de la empresa desde un solo listado, sin buscar identificadores internos."
-  >
+  <header class="inbox-head">
+    <h1>Gastos</h1>
     @if (store.headerBadgeLabel()) {
-      <app-status-badge
-        [tone]="store.statusFilter() === 'REGISTERED,PENDING_SUPPORT' ? 'wait' : 'neutral'"
-        [label]="store.headerBadgeLabel()"
-      />
+      <span>{{ store.headerBadgeLabel() }}</span>
     }
-  </app-page-header>
+  </header>
 
-  <app-filter-bar
-    ariaLabel="Filtros de gastos"
-    [canClear]="store.hasActiveFilters()"
-    (cleared)="onClearFilters()"
-  >
-    <label class="field">
-      <span class="field__label">Estado</span>
-      <select class="field__select" [value]="store.statusFilter()" (change)="onStatusChange($event)">
-        @for (option of statusOptions; track option.value) {
-          <option [value]="option.value" [selected]="option.value === store.statusFilter()">
-            {{ option.label }}
-          </option>
-        }
-      </select>
-    </label>
+  <div class="inbox-toolbar" role="group" aria-label="Filtros de gastos">
+    <div class="segmented" role="radiogroup" aria-label="Estado del gasto">
+      @for (option of quickStatuses; track option.value) {
+        <button
+          class="segmented__item"
+          type="button"
+          role="radio"
+          [attr.aria-checked]="store.statusFilter() === option.value"
+          (click)="onStatusValue(option.value)"
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
 
-    <label class="field">
-      <span class="field__label">Viaje</span>
-      <select class="field__select" [value]="store.tripIdFilter()" (change)="onTripChange($event)">
-        <option value="" [selected]="store.tripIdFilter() === ''">Todos los viajes</option>
+    <span class="inbox-toolbar__spacer"></span>
+
+    <label class="inbox-pick">
+      <span class="inbox-pick__label">Viaje</span>
+      <select [value]="store.tripIdFilter()" (change)="onTripChange($event)">
+        <option value="" [selected]="store.tripIdFilter() === ''">Todos</option>
         @if (store.tripIdFilter() && !store.tripLabelsById()[store.tripIdFilter()]) {
           <option [value]="store.tripIdFilter()" selected>Viaje seleccionado</option>
         }
@@ -42,14 +38,10 @@
       </select>
     </label>
 
-    <label class="field">
-      <span class="field__label">Conductor</span>
-      <select
-        class="field__select"
-        [value]="store.driverIdFilter()"
-        (change)="onDriverChange($event)"
-      >
-        <option value="" [selected]="store.driverIdFilter() === ''">Todos los conductores</option>
+    <label class="inbox-pick">
+      <span class="inbox-pick__label">Conductor</span>
+      <select [value]="store.driverIdFilter()" (change)="onDriverChange($event)">
+        <option value="" [selected]="store.driverIdFilter() === ''">Todos</option>
         @for (driver of store.selectableDrivers(); track driver.id) {
           <option [value]="driver.userId" [selected]="driver.userId === store.driverIdFilter()">
             {{ driver.fullName }}
@@ -58,26 +50,35 @@
       </select>
     </label>
 
-    <label class="field">
-      <span class="field__label">Desde</span>
-      <input
-        class="field__input"
-        type="date"
-        [value]="store.fromFilter()"
-        (change)="onFromChange($event)"
-      />
+    <label class="inbox-pick">
+      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM16 2v4M8 2v4M3 10h18"
+        />
+      </svg>
+      <span class="visually-hidden">Período</span>
+      <select [value]="period()" (change)="onPeriodChange($event)">
+        @for (option of periods; track option.value) {
+          <option [value]="option.value" [selected]="option.value === period()">
+            {{ option.label }}
+          </option>
+        }
+        @if (period() === 'custom') {
+          <option value="custom" selected>Fechas elegidas</option>
+        }
+      </select>
     </label>
 
-    <label class="field">
-      <span class="field__label">Hasta</span>
-      <input
-        class="field__input"
-        type="date"
-        [value]="store.toFilter()"
-        (change)="onToChange($event)"
-      />
-    </label>
-  </app-filter-bar>
+    @if (store.hasActiveFilters()) {
+      <button class="text-link inbox-toolbar__clear" type="button" (click)="onClearFilters()">
+        Limpiar
+      </button>
+    }
+  </div>
+
+  @if (store.tripSummary(); as summary) {
+    <app-expense-trip-summary [summary]="summary" />
+  }
 
   @if (store.state() === 'loading') {
     <section class="inbox-loading" role="status" aria-live="polite">

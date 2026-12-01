@@ -1,0 +1,83 @@
+// Lo mínimo de MapLibre que necesita el mapa del panel, sin su hoja completa, y los marcadores
+// de camión del lienzo: punto de tinta con borde blanco y la placa en una píldora.
+.maplibregl-map {
+  position: relative;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.maplibregl-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.maplibregl-canvas-container.maplibregl-interactive {
+  cursor: grab;
+}
+
+.maplibregl-canvas-container.maplibregl-interactive:active {
+  cursor: grabbing;
+}
+
+.maplibregl-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+
+.maplibregl-ctrl-attrib,
+.maplibregl-ctrl-logo {
+  display: none;
+}
+
+.truck-pin {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: -11px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.truck-pin__dot {
+  width: 16px;
+  height: 16px;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  background: #1c1917;
+  box-shadow: 0 0 0 10px color-mix(in srgb, #1c1917 14%, transparent);
+}
+
+.truck-pin__tag {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: #1c1917;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 28px;
+  white-space: nowrap;
+}
+
+.truck-pin.is-alert {
+  .truck-pin__dot,
+  .truck-pin__tag {
+    background: #b42318;
+  }
+
+  .truck-pin__dot {
+    box-shadow: 0 0 0 10px color-mix(in srgb, #b42318 16%, transparent);
+  }
+}
+
+.truck-pin.is-selected .truck-pin__tag {
+  outline: 2px solid #ffffff;
+  box-shadow: 0 4px 12px color-mix(in srgb, #1c1917 24%, transparent);
+}

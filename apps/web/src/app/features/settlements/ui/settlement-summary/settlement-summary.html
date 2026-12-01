@@ -1,26 +1,69 @@
 <section class="settlement-card" aria-labelledby="settlement-title">
   <header class="settlement-card__header">
-    <div>
-      <div class="settlement-card__title-row">
-        <h2 id="settlement-title" class="settlement-card__title">Resumen de liquidación</h2>
-        <span
-          class="status-pill"
-          [class.status-pill--open]="settlement().status === 'OPEN'"
-          [class.status-pill--closed]="settlement().status === 'CLOSED'"
-        >
-          {{ statusLabel(settlement().status) }}
-        </span>
-      </div>
-      <p class="settlement-card__meta">
-        Liquidación <span class="mono">{{ settlement().id }}</span> · Actualizada el
-        {{ settlement().updatedAt | date:'dd/MM/yyyy HH:mm' }}
-      </p>
-    </div>
+    <h2 id="settlement-title" class="settlement-card__title">Liquidación</h2>
+    <span
+      class="status-pill"
+      [class.status-pill--open]="settlement().status === 'OPEN'"
+      [class.status-pill--closed]="settlement().status === 'CLOSED'"
+    >
+      {{ statusLabel(settlement().status) }}
+    </span>
+    <span class="settlement-card__meta">
+      Actualizada el {{ settlement().updatedAt | date: 'dd/MM/yyyy HH:mm' }}
+    </span>
+  </header>
 
+  @if (actionError(); as message) {
+    <p class="form-alert" role="alert">{{ message }}</p>
+  }
+
+  <div class="settlement-card__metrics">
+    <article class="metric-box">
+      <span class="metric-box__label">Anticipos</span>
+      @if (settlement().advanceAmount !== null) {
+        <strong class="metric-box__value">
+          {{ money(settlement().advanceAmount!, settlement().advanceCurrency) }}
+        </strong>
+      } @else {
+        <strong class="metric-box__value metric-box__value--pending">Sin calcular</strong>
+      }
+    </article>
+
+    <article class="metric-box">
+      <span class="metric-box__label">Gastos aprobados</span>
+      @if (settlement().expenseTotalAmount !== null) {
+        <strong class="metric-box__value">
+          {{ money(settlement().expenseTotalAmount!, settlement().expenseTotalCurrency) }}
+        </strong>
+      } @else {
+        <strong class="metric-box__value metric-box__value--pending">Sin calcular</strong>
+      }
+    </article>
+
+    <article class="metric-box">
+      <span class="metric-box__label">Balance de anticipos</span>
+      @if (settlement().advanceBalance !== null) {
+        <strong class="metric-box__value">
+          {{ money(settlement().advanceBalance!, settlement().advanceCurrency) }}
+        </strong>
+      } @else {
+        <strong class="metric-box__value metric-box__value--pending">Pendiente de recálculo</strong>
+      }
+    </article>
+  </div>
+
+  <footer class="settlement-card__footer">
+    <span class="settlement-card__note">
+      @if (settlement().status === 'CLOSED') {
+        Cerrada: los gastos y el saldo quedaron guardados y ya no cambian.
+      } @else {
+        Al cerrar se guarda una copia de los gastos y del saldo, y la liquidación ya no cambia.
+      }
+    </span>
     <div class="settlement-card__actions">
       <button
         uiButton
-        variant="secondary"
+        variant="white"
         type="button"
         [loading]="recalculating()"
         [disabled]="busy() || settlement().status === 'CLOSED'"
@@ -28,10 +71,9 @@
       >
         Recalcular
       </button>
-
       <button
         uiButton
-        variant="secondary"
+        variant="white"
         type="button"
         [loading]="exporting()"
         [disabled]="busy()"
@@ -39,7 +81,6 @@
       >
         Exportar CSV
       </button>
-
       <button
         uiButton
         variant="primary"
@@ -50,58 +91,5 @@
         Cerrar liquidación
       </button>
     </div>
-  </header>
-
-  @if (actionError(); as message) {
-    <p class="form-alert" role="alert">{{ message }}</p>
-  }
-
-  <div class="settlement-card__metrics">
-    <article class="metric-box">
-      <span class="metric-box__label">Total de anticipos</span>
-      @if (settlement().advanceAmount !== null) {
-        <strong class="metric-box__value">
-          {{
-            settlement().advanceAmount
-              | currency:(settlement().advanceCurrency || 'PEN'):'symbol':'1.2-2'
-          }}
-        </strong>
-      } @else {
-        <strong class="metric-box__value metric-box__value--pending">Sin calcular</strong>
-      }
-    </article>
-
-    <article class="metric-box">
-      <span class="metric-box__label">Total de gastos aprobados</span>
-      @if (settlement().expenseTotalAmount !== null) {
-        <strong class="metric-box__value">
-          {{
-            settlement().expenseTotalAmount
-              | currency:(settlement().expenseTotalCurrency || 'PEN'):'symbol':'1.2-2'
-          }}
-        </strong>
-      } @else {
-        <strong class="metric-box__value metric-box__value--pending">Sin calcular</strong>
-      }
-    </article>
-
-    <article class="metric-box metric-box--highlight">
-      <span class="metric-box__label">Balance de anticipos</span>
-      @if (settlement().advanceBalance !== null) {
-        <strong class="metric-box__value">
-          {{
-            settlement().advanceBalance
-              | currency:(settlement().advanceCurrency || 'PEN'):'symbol':'1.2-2'
-          }}
-        </strong>
-      } @else {
-        <strong class="metric-box__value metric-box__value--pending">Pendiente de recálculo</strong>
-      }
-    </article>
-  </div>
-
-  <footer class="settlement-card__footer">
-    <span>Conductor ID: <span class="mono">{{ settlement().driverId }}</span></span>
-    <span>Apertura: {{ settlement().createdAt | date:'dd/MM/yyyy HH:mm' }}</span>
   </footer>
 </section>
