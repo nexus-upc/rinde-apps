@@ -1,0 +1,48 @@
+<dialog
+  #dialog
+  class="ui-morph"
+  [style.--ui-morph-width.px]="width()"
+  [attr.aria-label]="title() || null"
+  (click)="onBackdrop($event)"
+  (cancel)="onCancel($event)"
+>
+  <div class="ui-morph__body">
+    <span class="ui-morph__grip" aria-hidden="true"></span>
+    @if (title()) {
+      <header class="ui-morph__head">
+        <span class="ui-morph__titles">
+          <strong>{{ title() }}</strong>
+          @if (caption()) {
+            <span>{{ caption() }}</span>
+          }
+        </span>
+        <button type="button" class="ui-morph__close arc-tap" aria-label="Cerrar" (click)="close()">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+            <path
+              d="M4 4l8 8M12 4l-8 8"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+            />
+          </svg>
+        </button>
+      </header>
+    }
+    @if (form()) {
+      <form class="ui-morph__form" novalidate (submit)="onSubmit($event)">
+        <div class="ui-morph__content"><ng-content /></div>
+        <footer class="ui-morph__foot">
+          <button uiButton variant="ghost" type="button" [disabled]="busy()" (click)="close()">
+            Cancelar
+          </button>
+          <button uiButton type="submit" [loading]="busy()" [disabled]="!canSubmit()">
+            {{ submitLabel() }}
+          </button>
+        </footer>
+      </form>
+    } @else {
+      <div class="ui-morph__content"><ng-content /></div>
+    }
+  </div>
+</dialog>

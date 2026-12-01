@@ -1,6 +1,4 @@
 <form class="trip-advance-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-  <h3 class="trip-advance-form__title">Registrar adelanto</h3>
-
   @if (error(); as message) {
     <p class="form-alert" role="alert">{{ message }}</p>
   }
@@ -27,33 +25,30 @@
 
     <div class="field">
       <label class="field__label" for="ta-currency">Moneda</label>
-      <select id="ta-currency" class="field__select" formControlName="currency">
-        <option value="PEN">PEN (Soles)</option>
-        <option value="USD">USD (Dólares)</option>
-      </select>
+      <app-ui-select
+        fieldId="ta-currency"
+        label="Moneda"
+        formControlName="currency"
+        [options]="currencies"
+      />
     </div>
 
     <div class="field">
       <label class="field__label" for="ta-delivery">Medio de entrega</label>
-      <select
-        id="ta-delivery"
-        class="field__select"
+      <app-ui-select
+        fieldId="ta-delivery"
+        label="Medio de entrega"
         formControlName="deliveryMethod"
-        [class.field__input--invalid]="isInvalid('deliveryMethod')"
-      >
-        @for (method of deliveryMethods; track method.value) {
-          <option [value]="method.value">{{ method.label }}</option>
-        }
-      </select>
+        [options]="deliveryMethods"
+        [invalid]="isInvalid('deliveryMethod')"
+      />
     </div>
   </div>
 
   <div class="trip-advance-form__actions">
+    <button uiButton variant="ghost" type="button" (click)="cancelled.emit()">Cancelar</button>
     <button uiButton variant="primary" type="submit" [loading]="pending()">
       Registrar adelanto
-    </button>
-    <button uiButton variant="secondary" type="button" (click)="cancelled.emit()">
-      Cancelar
     </button>
   </div>
 </form>

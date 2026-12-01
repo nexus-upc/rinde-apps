@@ -1,3 +1,5 @@
+import { TripPeekService } from '@core/navigation/trip-peek.service';
+import { TripDetailMorph } from '@features/trips/pages/trip-detail-morph/trip-detail-morph';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -33,7 +35,7 @@ const ACCOUNT_ACTIONS: readonly SideNavAction[] = [
 /** Composición del espacio de trabajo: menú lateral, cuenta y pantallas de cada funcionalidad. */
 @Component({
   selector: 'app-shell-layout',
-  imports: [RouterOutlet, SideNav, AccountSettings],
+  imports: [RouterOutlet, SideNav, AccountSettings, TripDetailMorph],
   providers: [ShellCountersStore],
   templateUrl: './shell-layout.html',
   styleUrl: './shell-layout.scss',
@@ -41,6 +43,7 @@ const ACCOUNT_ACTIONS: readonly SideNavAction[] = [
   host: { '(document:keydown)': 'onKeydown($event)' },
 })
 export class ShellLayout {
+  protected readonly tripPeek = inject(TripPeekService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly toasts = inject(ToastService);

@@ -67,7 +67,10 @@
                 <strong>{{ card.route }}</strong>
                 <span>{{ card.detail }}</span>
               </div>
-              <a class="panel__card-link arc-tap" [routerLink]="['/trips', card.tripId]"
+              <a
+                class="panel__card-link arc-tap"
+                [attr.href]="'/trips/' + card.tripId"
+                (click)="tripPeek.openFromClick($event, card.tripId)"
                 >Ver viaje</a
               >
             </article>
@@ -121,7 +124,11 @@
             </div>
             <div class="panel__rows">
               @for (trip of store.agenda(); track trip.id) {
-                <a class="panel__row" [routerLink]="['/trips', trip.id]">
+                <a
+                  class="panel__row"
+                  [attr.href]="'/trips/' + trip.id"
+                  (click)="tripPeek.openFromClick($event, trip.id)"
+                >
                   <span
                     class="panel__dot"
                     [attr.data-status]="trip.status"

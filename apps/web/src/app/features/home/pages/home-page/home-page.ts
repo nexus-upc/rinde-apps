@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { TripPeekService } from '@core/navigation/trip-peek.service';
 import { StatePanel } from '@shared/ui/state-panel/state-panel';
 import { fromEvent } from 'rxjs';
 import { filter } from 'rxjs/operators';
@@ -30,6 +31,9 @@ const INCIDENT_TYPES: Record<string, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomePage {
+  /** Abre el viaje en su tarjeta, crecida desde la fila o la ficha del mapa. */
+  protected readonly tripPeek = inject(TripPeekService);
+
   protected readonly store = inject(HomeStore);
   protected readonly todayLabel = longFormat.format(new Date()).replace(',', '');
   protected readonly selectedTripId = signal<string | null>(null);

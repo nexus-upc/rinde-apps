@@ -138,6 +138,7 @@
           [trips]="visible()"
           [plates]="store.plates()"
           [drivers]="store.drivers()"
+          (tripClick)="tripPeek.openFromClick($event.event, $event.tripId)"
         />
       } @else if (store.trips().length) {
         <app-state-panel
