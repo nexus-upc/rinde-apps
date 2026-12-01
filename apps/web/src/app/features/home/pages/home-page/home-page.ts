@@ -7,6 +7,7 @@ import { filter } from 'rxjs/operators';
 import { TripSummary } from '../../models/home.models';
 import { HomeStore } from '../../state/home.store';
 import { HomeMap, MapTruck } from '../../ui/home-map/home-map';
+import { OnboardingChecklist } from '../../ui/onboarding-checklist/onboarding-checklist';
 
 const dayFormat = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short' });
 const longFormat = new Intl.DateTimeFormat('es-PE', {
@@ -24,7 +25,7 @@ const INCIDENT_TYPES: Record<string, string> = {
 @Component({
   selector: 'app-home-page',
   providers: [HomeStore],
-  imports: [RouterLink, StatePanel, HomeMap],
+  imports: [RouterLink, StatePanel, HomeMap, OnboardingChecklist],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

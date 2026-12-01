@@ -12,6 +12,16 @@
   min-height: 560px;
 }
 
+.panel--onboarding {
+  grid-template-rows: auto auto minmax(0, 1fr);
+  height: auto;
+  min-height: calc(100dvh - 76px);
+
+  .panel__map {
+    min-height: 440px;
+  }
+}
+
 .panel__head {
   display: flex;
   align-items: center;

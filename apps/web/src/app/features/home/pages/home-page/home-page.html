@@ -1,4 +1,4 @@
-<div class="panel arc-entrance-stage">
+<div class="panel arc-entrance-stage" [class.panel--onboarding]="store.onboarding().visible">
   <header class="panel__head">
     <div class="panel__title">
       <h1>Panel</h1>
@@ -34,6 +34,10 @@
       </app-state-panel>
     }
     @default {
+      @if (store.onboarding().visible) {
+        <app-onboarding-checklist [steps]="store.onboarding()" />
+      }
+
       <div class="panel__grid">
         <section class="panel__map" aria-label="Mapa de viajes en ruta">
           <app-home-map
