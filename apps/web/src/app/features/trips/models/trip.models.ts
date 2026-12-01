@@ -120,6 +120,22 @@ export interface TripOpenIncident {
 }
 
 /** Resumen consolidado de GET /api/v1/dashboard/trips/{tripId}/summary (contrato C1). */
+export interface RegisterAdvancePayload {
+  readonly amount: number;
+  readonly currency: string;
+  readonly deliveryMethod: TripAdvanceDeliveryMethod;
+}
+
+export interface TripAdvance {
+  readonly id: string;
+  readonly tripId: string;
+  readonly amount: number;
+  readonly currency: string;
+  readonly deliveryMethod: TripAdvanceDeliveryMethod;
+  readonly registeredBy: string;
+  readonly registeredAt: string;
+}
+
 export interface TripConsolidatedSummary {
   readonly tripId: string;
   readonly code: string;

@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { environment } from '../../../../environments/environment';
 import { TripConsolidatedSummary } from '../models/trip.models';
+import { TripDetailStore } from '../state/trip-detail.store';
 import { TripDetailPage } from './trip-detail-page';
 
 const BASE = `${environment.apiBaseUrl}/api/v1`;
@@ -146,5 +147,50 @@ describe('TripDetailPage', () => {
     http.expectOne(`${BASE}/dashboard/trips/trip-1/summary`).error(new ProgressEvent('error'));
     fixture.detectChanges();
     expect(root().textContent).toContain('No se pudo cargar el viaje');
+  });
+
+  it('shows "Registrar adelanto" button enabled', () => {
+    flush();
+    const buttons = Array.from(root().querySelectorAll<HTMLButtonElement>('button'));
+    const advBtn = buttons.find((b) => b.textContent?.trim() === 'Registrar adelanto');
+    expect(advBtn).not.toBeUndefined();
+    expect(advBtn?.disabled).toBeFalsy();
+  });
+
+  it('shows advance form when "Registrar adelanto" is clicked', () => {
+    flush();
+    const buttons = Array.from(root().querySelectorAll<HTMLButtonElement>('button'));
+    const advBtn = buttons.find((b) => b.textContent?.trim() === 'Registrar adelanto')!;
+    advBtn.click();
+    fixture.detectChanges();
+    expect(root().querySelector('app-trip-advance-form')).not.toBeNull();
+  });
+
+  it('calls POST on advance register and refreshes summary on success', () => {
+    flush();
+    const store = fixture.debugElement.injector.get(TripDetailStore);
+    store.openAdvanceForm();
+    fixture.detectChanges();
+
+    store.registerAdvance({ amount: 350, currency: 'PEN', deliveryMethod: 'TRANSFER' });
+    fixture.detectChanges();
+
+    const postReq = http.expectOne(`${BASE}/trips/trip-1/advances`);
+    expect(postReq.request.method).toBe('POST');
+    expect(postReq.request.body).toEqual({ amount: 350, currency: 'PEN', deliveryMethod: 'TRANSFER' });
+    postReq.flush({
+      id: 'adv-1',
+      tripId: 'trip-1',
+      amount: 350,
+      currency: 'PEN',
+      deliveryMethod: 'TRANSFER',
+      registeredBy: 'usr-1',
+      registeredAt: '2026-11-30T12:00:00Z',
+    });
+
+    http.expectOne(`${BASE}/dashboard/trips/trip-1/summary`).flush(MOCK_SUMMARY);
+    fixture.detectChanges();
+
+    expect(root().querySelector('app-trip-advance-form')).toBeNull();
   });
 });

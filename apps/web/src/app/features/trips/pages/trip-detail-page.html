@@ -31,7 +31,7 @@
           <div class="trip-detail__actions">
             @if (store.primaryAction() === 'expenses') {
               <a uiButton variant="primary" [routerLink]="['/expenses', s.tripId]">Revisar gastos</a>
-              <button uiButton variant="secondary" type="button" disabled>Registrar adelanto</button>
+              <button uiButton variant="secondary" type="button" (click)="store.openAdvanceForm()">Registrar adelanto</button>
               @if (s.settlementId) {
                 <a uiButton variant="secondary" [routerLink]="['/settlements', s.tripId]">Ver liquidación</a>
               }
@@ -39,7 +39,7 @@
               @if (s.settlementId) {
                 <a uiButton variant="primary" [routerLink]="['/settlements', s.tripId]">Ver liquidación</a>
               }
-              <button uiButton variant="secondary" type="button" disabled>Registrar adelanto</button>
+              <button uiButton variant="secondary" type="button" (click)="store.openAdvanceForm()">Registrar adelanto</button>
               <a uiButton variant="secondary" [routerLink]="['/expenses', s.tripId]">Revisar gastos</a>
             }
           </div>
@@ -51,6 +51,16 @@
             No pudimos consultar {{ partialSourcesLabel(s.unavailableSources) }}.
             El resto de la información está al día.
           </div>
+        }
+
+        @if (store.showAdvanceForm()) {
+          <app-trip-advance-form
+            [pending]="store.advancePending()"
+            [error]="store.advanceError()"
+            [resetCounter]="store.advanceResetCounter()"
+            (submitted)="store.registerAdvance($event)"
+            (cancelled)="store.closeAdvanceForm()"
+          />
         }
 
         <div class="trip-detail__two-col">

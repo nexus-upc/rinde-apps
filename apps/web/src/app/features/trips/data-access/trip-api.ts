@@ -6,6 +6,8 @@ import {
   AssignTripPayload,
   CreateTripPayload,
   DriverSummary,
+  RegisterAdvancePayload,
+  TripAdvance,
   TripAssignmentResponse,
   TripConsolidatedSummary,
   TripDetail,
@@ -51,6 +53,13 @@ export class TripApi {
   assignTrip(id: string, payload: AssignTripPayload): Observable<TripAssignmentResponse> {
     return this.http.put<TripAssignmentResponse>(
       `${this.base}/trips/${encodeURIComponent(id)}/assignment`,
+      payload,
+    );
+  }
+
+  registerAdvance(tripId: string, payload: RegisterAdvancePayload): Observable<TripAdvance> {
+    return this.http.post<TripAdvance>(
+      `${this.base}/trips/${encodeURIComponent(tripId)}/advances`,
       payload,
     );
   }
