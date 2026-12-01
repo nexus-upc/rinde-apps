@@ -150,4 +150,46 @@ describe('HomePage', () => {
     respond([]);
     expect(text()).toContain('Aún no hay viajes programados');
   });
+
+  it('shows guided onboarding checklist for a new company when all 3 steps are pending', () => {
+    fixture.detectChanges();
+    http.match((req) => req.url.includes('/dashboard/metrics')).forEach((req) => req.flush(METRICS_RESPONSE));
+    http.expectOne(`${BASE}/vehicles`).flush([]);
+    http.expectOne(`${BASE}/drivers`).flush([]);
+    http.expectOne(`${BASE}/trips/locations/latest`).flush([]);
+    http.expectOne(`${BASE}/maintenances/alerts`).flush([]);
+    http.expectOne((req) => req.url === `${BASE}/incidents` && req.params.get('status') === 'OPEN').flush([]);
+    http.expectOne(TRIPS_URL).flush([]);
+    fixture.detectChanges();
+
+    expect(text()).toContain('Primeros pasos de tu flota');
+    expect(text()).toContain('0 de 3 listos');
+    expect(text()).toContain('Ir a flota');
+    expect(text()).toContain('Ir a conductores');
+    expect(text()).toContain('Ir a viajes');
+  });
+
+  it('hides onboarding checklist when vehicles, drivers and trips all have records', () => {
+    respond([trip('TRP-000001', 'IN_ROUTE', 0)]);
+
+    expect(text()).not.toContain('Primeros pasos de tu flota');
+  });
+
+  it('shows partial completion count when only some onboarding steps are completed', () => {
+    fixture.detectChanges();
+    http.match((req) => req.url.includes('/dashboard/metrics')).forEach((req) => req.flush(METRICS_RESPONSE));
+    http.expectOne(`${BASE}/vehicles`).flush([{ id: 'veh-1', plateNumber: 'ABC-123' }]);
+    http.expectOne(`${BASE}/drivers`).flush([{ id: 'drv-1', fullName: 'Luis Quispe' }]);
+    http.expectOne(`${BASE}/trips/locations/latest`).flush([]);
+    http.expectOne(`${BASE}/maintenances/alerts`).flush([]);
+    http.expectOne((req) => req.url === `${BASE}/incidents` && req.params.get('status') === 'OPEN').flush([]);
+    http.expectOne(TRIPS_URL).flush([]);
+    fixture.detectChanges();
+
+    expect(text()).toContain('Primeros pasos de tu flota');
+    expect(text()).toContain('2 de 3 listos');
+    expect(text()).toContain('Unidad ABC-123 activa en la flota.');
+    expect(text()).toContain('Luis Quispe registrado en tu flota.');
+    expect(text()).toContain('Ir a viajes');
+  });
 });

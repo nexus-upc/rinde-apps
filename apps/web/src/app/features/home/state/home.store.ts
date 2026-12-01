@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { problemMessage } from '@core/http/problem-message';
-import { EMPTY, catchError, forkJoin, of, switchMap } from 'rxjs';
+import { EMPTY, catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { HomeApi } from '../data-access/home-api';
 import {
   DashboardMetrics,
@@ -45,6 +45,7 @@ export class HomeStore {
   private readonly tripsState = signal<readonly TripSummary[]>([]);
   private readonly platesState = signal<ReadonlyMap<string, string>>(new Map());
   private readonly driversState = signal<ReadonlyMap<string, string>>(new Map());
+  private readonly fleetAvailableState = signal(false);
   private readonly locationsState = signal<readonly TripLocation[] | null>(null);
   private readonly alertsState = signal<readonly MaintenanceAlert[]>([]);
   private readonly incidentsState = signal<readonly OpenIncident[]>([]);
@@ -61,6 +62,28 @@ export class HomeStore {
   readonly periodTo = this.periodToState.asReadonly();
   readonly metricsState = this.metricsLoadState.asReadonly();
   readonly metrics = this.metricsData.asReadonly();
+
+  /** Estado de primeros pasos para empresas nuevas; desaparece al completar los tres hitos. */
+  readonly onboarding = computed(() => {
+    const plates = [...this.platesState().values()];
+    const drivers = [...this.driversState().values()];
+    const hasVehicle = plates.length > 0;
+    const hasDriver = drivers.length > 0;
+    const hasTrip = this.tripsState().length > 0;
+    const completedCount = Number(hasVehicle) + Number(hasDriver) + Number(hasTrip);
+    const visible = this.loadState() === 'ready' && this.fleetAvailableState() && completedCount < 3;
+    return {
+      visible,
+      completedCount,
+      hasVehicle,
+      hasDriver,
+      hasTrip,
+      firstPlate: plates[0] ?? null,
+      firstDriver: drivers[0] ?? null,
+      vehicleCount: plates.length,
+      driverCount: drivers.length,
+    };
+  });
 
   readonly today = computed(() => isoDay(this.todayState()));
   /** Null cuando Trip no respondió la consulta de ubicaciones; el mapa lo avisa. */
@@ -197,11 +220,17 @@ export class HomeStore {
   load(): void {
     this.loadState.set('loading');
     this.todayState.set(new Date());
-    // Sin Fleet el inicio sigue funcionando: solo deja de mostrar placas y nombres.
+    // Sin Fleet el inicio sigue funcionando: solo deja de mostrar placas, nombres y la guía inicial.
     forkJoin({
       trips: this.api.trips(),
-      vehicles: this.api.vehicles().pipe(catchError(() => of([]))),
-      drivers: this.api.drivers().pipe(catchError(() => of([]))),
+      vehicles: this.api.vehicles().pipe(
+        map((items) => ({ ok: true, items })),
+        catchError(() => of({ ok: false, items: [] })),
+      ),
+      drivers: this.api.drivers().pipe(
+        map((items) => ({ ok: true, items })),
+        catchError(() => of({ ok: false, items: [] })),
+      ),
       locations: this.api.latestLocations().pipe(catchError(() => of(null))),
       alerts: this.api.maintenanceAlerts().pipe(catchError(() => of([]))),
       incidents: this.api.openIncidents().pipe(catchError(() => of([]))),
@@ -212,8 +241,9 @@ export class HomeStore {
           this.locationsState.set(locations);
           this.alertsState.set(alerts);
           this.incidentsState.set(incidents);
-          this.platesState.set(new Map(vehicles.map((item) => [item.id, item.plateNumber])));
-          this.driversState.set(new Map(drivers.map((item) => [item.id, item.fullName])));
+          this.platesState.set(new Map(vehicles.items.map((item) => [item.id, item.plateNumber])));
+          this.driversState.set(new Map(drivers.items.map((item) => [item.id, item.fullName])));
+          this.fleetAvailableState.set(vehicles.ok && drivers.ok);
           this.tripsState.set(trips);
           this.loadState.set('ready');
         },
