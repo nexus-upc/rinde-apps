@@ -4,12 +4,20 @@
       <h1>Panel</h1>
       <span>{{ todayLabel }}</span>
     </div>
-    <a class="panel__action arc-tap" routerLink="/trips">
-      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 5v14M5 12h14" />
-      </svg>
-      Programar viaje
-    </a>
+    <div class="panel__actions">
+      <button #chartsButton type="button" class="panel__secondary arc-tap" (click)="openCharts()">
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 20V10M10 20V4M16 20v-7M21 20H3" />
+        </svg>
+        Gráficos
+      </button>
+      <a class="panel__action arc-tap" routerLink="/trips">
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        Programar viaje
+      </a>
+    </div>
   </header>
 
   @switch (store.state()) {
@@ -154,3 +162,21 @@
     }
   }
 </div>
+
+<app-arc-morph
+  label="Gráficos de la operación"
+  [origin]="chartsButton"
+  place="centre"
+  [maxWidth]="960"
+  panel
+  [open]="chartsOpen()"
+  (openChange)="chartsOpen.set($event)"
+>
+  <app-dashboard-charts
+    [charts]="store.charts()"
+    [state]="store.chartsState$()"
+    [period]="chartsPeriod()"
+    (periodChange)="setChartsPeriod($event)"
+    (retry)="store.retryCharts()"
+  />
+</app-arc-morph>

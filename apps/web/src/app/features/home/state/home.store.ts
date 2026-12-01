@@ -10,6 +10,7 @@ import {
   TripLocation,
   TripSummary,
   WeekDay,
+  DashboardCharts,
 } from '../models/home.models';
 
 const DAY_LABELS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
@@ -39,6 +40,12 @@ function byDeparture(trips: readonly TripSummary[]): TripSummary[] {
 @Injectable()
 export class HomeStore {
   private readonly api = inject(HomeApi);
+  private readonly chartsState = signal<DashboardCharts | null>(null);
+  private readonly chartsLoadState = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  private chartsPeriod: { from: string; to: string } | null = null;
+  /** Series de los gráficos del panel (C9); se piden al abrir su tarjeta. */
+  readonly charts = this.chartsState.asReadonly();
+  readonly chartsState$ = this.chartsLoadState.asReadonly();
   private readonly destroyRef = inject(DestroyRef);
   private readonly loadState = signal<'loading' | 'ready' | 'error'>('loading');
   private readonly errorState = signal('');
@@ -222,5 +229,24 @@ export class HomeStore {
           this.loadState.set('error');
         },
       });
+  }
+
+  loadCharts(from: string, to: string): void {
+    this.chartsPeriod = { from, to };
+    this.chartsLoadState.set('loading');
+    this.api
+      .charts({ from, to })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (charts) => {
+          this.chartsState.set(charts);
+          this.chartsLoadState.set('ready');
+        },
+        error: () => this.chartsLoadState.set('error'),
+      });
+  }
+
+  retryCharts(): void {
+    if (this.chartsPeriod) this.loadCharts(this.chartsPeriod.from, this.chartsPeriod.to);
   }
 }
