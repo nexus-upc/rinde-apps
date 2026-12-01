@@ -79,6 +79,10 @@
     </label>
   </app-filter-bar>
 
+  @if (store.tripSummary(); as summary) {
+    <app-expense-trip-summary [summary]="summary" />
+  }
+
   @if (store.state() === 'loading') {
     <section class="inbox-loading" role="status" aria-live="polite">
       <div class="inbox-loading__skeleton" aria-hidden="true">

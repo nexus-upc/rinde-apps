@@ -120,22 +120,85 @@ describe('ExpenseReviewPage', () => {
     expect(img?.getAttribute('src')).toBe('blob:rinde-evidence-1');
   });
 
-  it('aplica el filtro ?tripId= al llegar desde el detalle de un viaje', async () => {
-    await setupTestBed({ tripId: '87460614-42ea-4cd5-9de1-8f38d9496434' });
+  it('aplica el filtro ?tripId= y muestra el resumen por viaje con conteo por estado y total aprobado', async () => {
+    const tripId = '87460614-42ea-4cd5-9de1-8f38d9496434';
+    const approvedTripExpense: Expense = {
+      ...SECOND_EXPENSE,
+      id: '3c770011-d520-4d01-838a-1a574c7d0003',
+      tripId,
+      amount: 120,
+      status: 'APPROVED',
+    };
+
+    await setupTestBed({ tripId });
     fixture.detectChanges();
 
     http.expectOne(`${BASE}/trips`).flush(EXPENSE_TRIPS_FIXTURE);
     http.expectOne(`${BASE}/drivers`).flush(EXPENSE_DRIVERS_FIXTURE);
 
+    const summaryReq = http.expectOne(`${BASE}/trips/${tripId}/expenses`);
+    summaryReq.flush([FIRST_EXPENSE, approvedTripExpense]);
+
     const listReq = http.expectOne((req) => req.url === `${BASE}/expenses`);
-    expect(listReq.request.params.get('tripId')).toBe('87460614-42ea-4cd5-9de1-8f38d9496434');
+    expect(listReq.request.params.get('tripId')).toBe(tripId);
     expect(listReq.request.params.has('status')).toBe(false);
     listReq.flush(EXPENSE_PAGE_FIXTURE);
 
     http.expectOne(EVIDENCE_URL).flush(new Blob(['jpeg'], { type: 'image/jpeg' }));
     fixture.detectChanges();
 
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('1 gasto');
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.textContent).toContain('1 gasto');
+
+    const summaryEl = host.querySelector('[aria-label="Resumen de gastos del viaje"]');
+    expect(summaryEl).not.toBeNull();
+    const summaryText = summaryEl?.textContent ?? '';
+    expect(summaryText).toContain('Total comprobantes');
+    expect(summaryText).toContain('Registrados');
+    expect(summaryText).toContain('Aprobados');
+    expect(summaryText).toContain('120.00');
+
+    component.onClearFilters();
+    http.expectOne((req) => req.url === `${BASE}/expenses`).flush(MULTI_PAGE_FIXTURE);
+    fixture.detectChanges();
+
+    expect(host.querySelector('[aria-label="Resumen de gastos del viaje"]')).toBeNull();
+  });
+
+  it('muestra y actualiza el resumen por viaje al filtrar desde el selector y aprobar un gasto', async () => {
+    const tripId = FIRST_EXPENSE.tripId;
+    await setupTestBed();
+    fixture.detectChanges();
+    flushInitialLoad();
+    http.expectOne(EVIDENCE_URL).flush(new Blob(['jpeg'], { type: 'image/jpeg' }));
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('[aria-label="Resumen de gastos del viaje"]')).toBeNull();
+
+    const selects = host.querySelectorAll('select');
+    const tripSelect = selects[1] as HTMLSelectElement;
+    tripSelect.value = tripId;
+    tripSelect.dispatchEvent(new Event('change'));
+
+    http.expectOne(`${BASE}/trips/${tripId}/expenses`).flush([FIRST_EXPENSE]);
+    http
+      .expectOne((req) => req.url === `${BASE}/expenses` && req.params.get('tripId') === tripId)
+      .flush(EXPENSE_PAGE_FIXTURE);
+    fixture.detectChanges();
+
+    const summaryEl = host.querySelector('[aria-label="Resumen de gastos del viaje"]');
+    expect(summaryEl).not.toBeNull();
+    expect(summaryEl?.textContent).toContain('0.00');
+
+    component.onRequestApprove(FIRST_EXPENSE);
+    component.onConfirmApprove();
+    http
+      .expectOne(`${BASE}/expenses/${FIRST_EXPENSE.id}/status`)
+      .flush({ ...FIRST_EXPENSE, status: 'APPROVED' });
+    fixture.detectChanges();
+
+    expect(summaryEl?.textContent).toContain('180.50');
   });
 
   it('permite aprobar un gasto mediante el diálogo de confirmación y observar con motivo', async () => {
