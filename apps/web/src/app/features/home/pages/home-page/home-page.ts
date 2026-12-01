@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { TripPeekService } from '@core/navigation/trip-peek.service';
 import { StatePanel } from '@shared/ui/state-panel/state-panel';
 import { fromEvent } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { TripSummary } from '../../models/home.models';
 import { HomeStore } from '../../state/home.store';
-import { HomeMap, MapTruck } from '../../ui/home-map/home-map';
-import { OnboardingChecklist } from '../../ui/onboarding-checklist/onboarding-checklist';
+import { MapTruck, TruckMap } from '@shared/ui/truck-map/truck-map';
 
 const dayFormat = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short' });
 const longFormat = new Intl.DateTimeFormat('es-PE', {
@@ -25,12 +25,15 @@ const INCIDENT_TYPES: Record<string, string> = {
 @Component({
   selector: 'app-home-page',
   providers: [HomeStore],
-  imports: [RouterLink, StatePanel, HomeMap, OnboardingChecklist],
+  imports: [RouterLink, StatePanel, TruckMap],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomePage {
+  /** Abre el viaje en su tarjeta, crecida desde la fila o la ficha del mapa. */
+  protected readonly tripPeek = inject(TripPeekService);
+
   protected readonly store = inject(HomeStore);
   protected readonly todayLabel = longFormat.format(new Date()).replace(',', '');
   protected readonly selectedTripId = signal<string | null>(null);

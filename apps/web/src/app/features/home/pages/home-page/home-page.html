@@ -1,4 +1,4 @@
-<div class="panel arc-entrance-stage" [class.panel--onboarding]="store.onboarding().visible">
+<div class="panel arc-entrance-stage">
   <header class="panel__head">
     <div class="panel__title">
       <h1>Panel</h1>
@@ -34,13 +34,9 @@
       </app-state-panel>
     }
     @default {
-      @if (store.onboarding().visible) {
-        <app-onboarding-checklist [steps]="store.onboarding()" />
-      }
-
       <div class="panel__grid">
         <section class="panel__map" aria-label="Mapa de viajes en ruta">
-          <app-home-map
+          <app-truck-map
             [trucks]="trucks()"
             [selected]="selected()?.tripId ?? null"
             (pick)="selectedTripId.set($event)"
@@ -71,7 +67,10 @@
                 <strong>{{ card.route }}</strong>
                 <span>{{ card.detail }}</span>
               </div>
-              <a class="panel__card-link arc-tap" [routerLink]="['/trips', card.tripId]"
+              <a
+                class="panel__card-link arc-tap"
+                [attr.href]="'/trips/' + card.tripId"
+                (click)="tripPeek.openFromClick($event, card.tripId)"
                 >Ver viaje</a
               >
             </article>
@@ -125,7 +124,11 @@
             </div>
             <div class="panel__rows">
               @for (trip of store.agenda(); track trip.id) {
-                <a class="panel__row" [routerLink]="['/trips', trip.id]">
+                <a
+                  class="panel__row"
+                  [attr.href]="'/trips/' + trip.id"
+                  (click)="tripPeek.openFromClick($event, trip.id)"
+                >
                   <span
                     class="panel__dot"
                     [attr.data-status]="trip.status"

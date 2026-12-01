@@ -1,5 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { TripStatus, TripSummary } from '../../models/trip.models';
 
 const dayFormat = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short' });
@@ -15,7 +14,7 @@ const STATUS: Record<TripStatus, string> = {
 /** Lista de viajes del lienzo: filas grises de 56 px con código, ruta, conductor, vehículo, salida y estado. */
 @Component({
   selector: 'app-trip-list',
-  imports: [RouterLink],
+  imports: [],
   templateUrl: './trip-list.html',
   styleUrl: './trip-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,6 +23,9 @@ export class TripList {
   readonly trips = input.required<readonly TripSummary[]>();
   readonly plates = input<ReadonlyMap<string, string>>(new Map());
   readonly drivers = input<ReadonlyMap<string, string>>(new Map());
+
+  /** Clic en una fila: la página decide si abre la tarjeta o deja seguir el enlace. */
+  readonly tripClick = output<{ event: MouseEvent; tripId: string }>();
 
   protected status(trip: TripSummary): string {
     return STATUS[trip.status];

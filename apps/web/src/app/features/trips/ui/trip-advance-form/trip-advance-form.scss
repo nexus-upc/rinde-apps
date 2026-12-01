@@ -1,35 +1,20 @@
+// Va dentro de su tarjeta (app-ui-morph): campos uno debajo del otro y acciones al pie, a la derecha.
 :host {
   display: block;
-  container-type: inline-size;
 }
 
 .trip-advance-form {
   display: grid;
   gap: 20px;
-  padding: 20px;
-  border-radius: var(--arc-radius-card);
-  background: var(--arc-surface-soft);
-}
-
-.trip-advance-form__title {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
 }
 
 .trip-advance-form__grid {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
   gap: 16px;
 }
 
 .trip-advance-form__actions {
   display: flex;
-  gap: 10px;
-}
-
-@container (max-width: 640px) {
-  .trip-advance-form__grid {
-    grid-template-columns: 1fr;
-  }
+  justify-content: flex-end;
+  gap: 8px;
 }

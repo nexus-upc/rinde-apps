@@ -9,7 +9,12 @@
   </div>
   <div class="trip-list__rows" role="rowgroup">
     @for (trip of trips(); track trip.id) {
-      <a class="trip-list__cols trip-list__row" role="row" [routerLink]="['/trips', trip.id]">
+      <a
+        class="trip-list__cols trip-list__row"
+        role="row"
+        [attr.href]="'/trips/' + trip.id"
+        (click)="tripClick.emit({ event: $event, tripId: trip.id })"
+      >
         <span class="trip-list__num trip-list__strong" role="cell">{{ trip.code }}</span>
         <span class="trip-list__one trip-list__strong" role="cell"
           >{{ trip.origin }} a {{ trip.destination }}</span

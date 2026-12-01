@@ -32,3 +32,11 @@
     />
   }
 </div>
+
+@if (tripPeek.opened(); as peek) {
+  <app-trip-detail-morph
+    [tripId]="peek.tripId"
+    [origin]="peek.origin"
+    (closed)="tripPeek.close()"
+  />
+}

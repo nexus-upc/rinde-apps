@@ -119,6 +119,26 @@ export interface TripOpenIncident {
   readonly reportedAt: string;
 }
 
+/** Última posición conocida de un viaje en ruta (GET /api/v1/trips/locations/latest). */
+export interface TripLocation {
+  readonly tripId: string;
+  readonly latitude: number | null;
+  readonly longitude: number | null;
+  readonly recordedAt: string | null;
+}
+
+/** Gasto del viaje tal como lo devuelve GET /api/v1/trips/{tripId}/expenses. */
+export interface TripExpense {
+  readonly id: string;
+  readonly category: 'FUEL' | 'TOLL' | 'FOOD' | 'LODGING' | 'MAINTENANCE' | 'OTHER';
+  readonly amount: number;
+  readonly currency: string;
+  readonly expenseDate: string;
+  readonly status: 'REGISTERED' | 'PENDING_SUPPORT' | 'APPROVED' | 'OBSERVED' | 'LOCKED';
+  readonly evidence?: { readonly id: string } | null;
+  readonly createdAt: string;
+}
+
 /** Resumen consolidado de GET /api/v1/dashboard/trips/{tripId}/summary (contrato C1). */
 export interface RegisterAdvancePayload {
   readonly amount: number;

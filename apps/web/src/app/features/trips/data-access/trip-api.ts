@@ -11,6 +11,8 @@ import {
   TripAssignmentResponse,
   TripConsolidatedSummary,
   TripDetail,
+  TripExpense,
+  TripLocation,
   TripFilters,
   TripSummary,
   VehicleSummary,
@@ -38,6 +40,12 @@ export class TripApi {
     );
   }
 
+  getTripExpenses(tripId: string): Observable<TripExpense[]> {
+    return this.http.get<TripExpense[]>(
+      `${this.base}/trips/${encodeURIComponent(tripId)}/expenses`,
+    );
+  }
+
   createTrip(payload: CreateTripPayload): Observable<TripDetail> {
     return this.http.post<TripDetail>(`${this.base}/trips`, payload);
   }
@@ -54,6 +62,16 @@ export class TripApi {
     return this.http.put<TripAssignmentResponse>(
       `${this.base}/trips/${encodeURIComponent(id)}/assignment`,
       payload,
+    );
+  }
+
+  getLatestLocations(): Observable<TripLocation[]> {
+    return this.http.get<TripLocation[]>(`${this.base}/trips/locations/latest`);
+  }
+
+  getTripAdvances(tripId: string): Observable<TripAdvance[]> {
+    return this.http.get<TripAdvance[]>(
+      `${this.base}/trips/${encodeURIComponent(tripId)}/advances`,
     );
   }
 

@@ -1,0 +1,465 @@
+// Ficha del viaje del lienzo (FichaViaje): cabecera con ruta, estado y una línea de datos; panel
+// gris con dos columnas iguales de cajas blancas: el recorrido con mapa a la izquierda, dinero y
+// gastos a la derecha. Las dos columnas terminan a la misma altura.
+:host {
+  display: block;
+}
+
+.trip {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.trip__head {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.trip__back {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  align-self: center;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--arc-surface);
+  color: var(--arc-ink);
+
+  &:hover {
+    background: var(--arc-fill-hover);
+  }
+}
+
+.trip__title {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.trip__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+
+  h1 {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 36px;
+  }
+}
+
+.trip__subtitle {
+  overflow: hidden;
+  color: var(--arc-muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trip__status {
+  display: inline-flex;
+  height: 28px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: var(--arc-surface);
+  color: var(--arc-muted);
+  font-size: 12px;
+  font-weight: 500;
+
+  > span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &[data-tone='success'] {
+    background: var(--arc-success-bg);
+    color: var(--arc-success);
+  }
+
+  &[data-tone='wait'] {
+    background: var(--arc-wait-bg);
+    color: var(--arc-wait);
+  }
+}
+
+.trip__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.trip__count {
+  display: inline-flex;
+  min-width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--arc-bg);
+  color: var(--arc-ink);
+  font-size: 12px;
+}
+
+.trip__partial {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--arc-wait-bg);
+  color: var(--arc-wait-ink);
+  font-size: 14px;
+}
+
+// Panel gris con dos columnas iguales que se estiran a la misma altura.
+.trip__panel {
+  display: grid;
+  min-height: 480px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: 16px;
+  border-radius: 24px;
+  background: var(--arc-surface);
+}
+
+.trip__side {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.trip__box {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px 24px;
+  border-radius: 20px;
+  background: var(--arc-bg);
+
+  h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 24px;
+  }
+}
+
+.trip__box-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  a {
+    color: var(--arc-muted);
+    font-size: 13px;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--arc-ink);
+    }
+  }
+}
+
+// Recorrido: el mapa ocupa lo que la columna deja; debajo, la barra con el camión.
+.trip__route {
+  gap: 12px;
+  padding: 8px;
+}
+
+.trip__map {
+  position: relative;
+  min-height: 240px;
+  flex: 1;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--arc-surface);
+}
+
+.trip__map-chip {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  height: 32px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border-radius: 16px;
+  background: var(--arc-bg);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--arc-ink) 10%, transparent);
+  font-size: 12px;
+
+  > span {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--arc-subtle);
+
+    &[data-live='true'] {
+      background: var(--arc-success);
+    }
+  }
+}
+
+.trip__progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 12px 12px;
+}
+
+.trip__bar {
+  position: relative;
+  height: 28px;
+
+  &::before {
+    position: absolute;
+    top: 11px;
+    right: 0;
+    left: 0;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--arc-border);
+    content: '';
+  }
+}
+
+.trip__bar-done {
+  position: absolute;
+  top: 11px;
+  left: 0;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--arc-ink);
+}
+
+.trip__bar-truck {
+  position: absolute;
+  top: 0;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  box-sizing: border-box;
+  margin-left: -14px;
+  place-items: center;
+  border: 2px solid var(--arc-bg);
+  border-radius: 50%;
+  background: var(--arc-fill);
+  color: var(--arc-on-fill);
+
+  svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
+  }
+}
+
+.trip__stops {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+
+  > span {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+  }
+
+  .is-middle {
+    text-align: center;
+  }
+
+  .is-end {
+    text-align: right;
+  }
+
+  strong {
+    font-weight: 500;
+  }
+
+  small {
+    color: var(--arc-muted);
+    font-size: 12px;
+  }
+}
+
+.trip__money {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+
+  > span {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+
+    > span {
+      color: var(--arc-muted);
+    }
+
+    strong {
+      font-weight: 500;
+    }
+  }
+
+  .is-total strong {
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 28px;
+  }
+}
+
+.trip__rule {
+  height: 1px;
+  background: var(--arc-border);
+}
+
+.trip__note {
+  color: var(--arc-subtle);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.trip__empty {
+  margin: 0;
+  color: var(--arc-muted);
+  font-size: 14px;
+}
+
+.trip__expenses {
+  flex: 1;
+  gap: 8px;
+}
+
+.trip__row,
+.trip__incident {
+  display: grid;
+  min-height: 44px;
+  box-sizing: border-box;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--arc-surface);
+  color: var(--arc-ink);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+
+  &:hover {
+    background: var(--arc-fill-hover);
+  }
+}
+
+.trip__incident {
+  grid-template-columns: 8px minmax(0, 1fr);
+}
+
+.trip__row-main {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trip__row-amount {
+  font-weight: 500;
+}
+
+.trip__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--arc-muted);
+
+  &[data-tone='success'] {
+    background: var(--arc-success);
+  }
+
+  &[data-tone='wait'] {
+    background: var(--arc-wait);
+  }
+
+  &[data-tone='danger'] {
+    background: var(--arc-danger);
+  }
+}
+
+.trip__row-main span[data-tone='success'] {
+  color: var(--arc-success);
+}
+
+.trip__row-main span[data-tone='wait'] {
+  color: var(--arc-wait);
+}
+
+.trip__row-main span[data-tone='muted'] {
+  color: var(--arc-muted);
+}
+
+.trip__incidents {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.trip__ok {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--arc-muted);
+  font-size: 13px;
+}
+
+@media (max-width: 900px) {
+  .trip__panel {
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .trip__head {
+    flex-wrap: wrap;
+  }
+
+  .trip__title-row h1 {
+    font-size: 24px;
+    line-height: 32px;
+  }
+
+  .trip__panel {
+    padding: 8px;
+  }
+
+  .trip__box {
+    padding: 16px;
+  }
+}

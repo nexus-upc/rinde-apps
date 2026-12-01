@@ -1,3 +1,4 @@
+import { TripPeekService } from '@core/navigation/trip-peek.service';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -34,6 +35,7 @@ const monthOnly = new Intl.DateTimeFormat('es-PE', { month: 'long' });
 })
 export class TripsDashboardPage {
   protected readonly store = inject(TripsDashboardStore);
+  protected readonly tripPeek = inject(TripPeekService);
 
   protected readonly showForm = signal(false);
   protected readonly query = signal('');

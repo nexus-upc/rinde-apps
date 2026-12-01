@@ -77,6 +77,7 @@
         [drivers]="visibleDrivers()"
         [searching]="searching()"
         (driverSelected)="store.openDriverDetail($event)"
+        (click)="rememberOrigin($event)"
       />
     }
   }
@@ -86,6 +87,9 @@
     [eligibility]="store.selectedEligibility()"
     [eligibilityLoading]="store.eligibilityLoadState() === 'loading'"
     [eligibilityError]="store.eligibilityError()"
+    [activity]="store.selectedActivity()"
+    [origin]="detailOrigin()"
+    (tripRequested)="tripPeek.openFromClick($event.event, $event.tripId)"
     (closeModal)="store.closeDriverDetail()"
   />
 </section>

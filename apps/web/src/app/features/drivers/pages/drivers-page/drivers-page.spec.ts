@@ -194,7 +194,9 @@ describe('DriversPage', () => {
     req.flush(created, { status: 201, statusText: 'Created' });
     fixture.detectChanges();
 
-    expect(toasts.show).toHaveBeenCalledWith('Conductor Rosa Medina Flores registrado exitosamente.');
+    expect(toasts.show).toHaveBeenCalledWith(
+      'Conductor Rosa Medina Flores registrado exitosamente.',
+    );
     expect(root().querySelector('app-driver-form')).toBeNull();
     expect(root().querySelectorAll('.driver-row').length).toBe(3);
     expect(root().textContent).toContain('Rosa Medina Flores');
@@ -254,22 +256,59 @@ describe('DriversPage', () => {
     viewDetailBtn.click();
     fixture.detectChanges();
 
+    const month = new Date().toISOString().slice(0, 7);
+    http.expectOne(`${environment.apiBaseUrl}/api/v1/trips`).flush([
+      {
+        id: 'trip-1',
+        code: 'TRP-000014',
+        origin: 'Lima',
+        destination: 'Trujillo',
+        departureDate: `${month}-01`,
+        status: 'IN_ROUTE',
+        driverId: 'drv-01',
+      },
+      {
+        id: 'trip-2',
+        code: 'TRP-000012',
+        origin: 'Lima',
+        destination: 'Chimbote',
+        departureDate: '2026-01-10',
+        status: 'SETTLED',
+        driverId: 'drv-01',
+      },
+      {
+        id: 'trip-3',
+        code: 'TRP-000013',
+        origin: 'Lima',
+        destination: 'Ica',
+        departureDate: `${month}-02`,
+        status: 'SCHEDULED',
+        driverId: 'drv-02',
+      },
+    ]);
+    http.expectOne(`${environment.apiBaseUrl}/api/v1/trips/locations/latest`).flush([]);
     const eligUrl = `${environment.apiBaseUrl}/api/v1/drivers/drv-01/eligibility`;
     const eligReq = http.expectOne(eligUrl);
     eligReq.flush(MOCK_ELIGIBILITY);
     fixture.detectChanges();
 
+    const card = root().querySelector('dialog.ui-morph');
     expect(root().querySelector('app-driver-detail-modal')).not.toBeNull();
-    expect(root().textContent).toContain('Ficha de Conductor: Luis Quispe Mamani');
-    expect(root().textContent).toContain('Habilitado para asignar');
-    expect(root().textContent).toContain('Conductor habilitado.');
-    expect(root().textContent).toContain('Cuenta Activa Vinculada');
+    expect(card?.textContent).toContain('Luis Quispe Mamani');
+    expect(card?.textContent).toContain('Puede recibir viajes');
+    expect(card?.textContent).toContain('Ahora en ruta');
+    expect(card?.textContent).toContain('Lima a Trujillo');
+    expect(card?.textContent).toContain('Lima a Chimbote');
+    expect(card?.textContent).not.toContain('Lima a Ica');
+    expect(card?.querySelector('.driver__stats strong')?.textContent?.trim()).toBe('1');
 
-    const closeBtn = root().querySelector('.modal-footer button') as HTMLButtonElement;
+    const closeBtn = root().querySelector(
+      '.ui-morph__controls [aria-label=Cerrar]',
+    ) as HTMLButtonElement;
     closeBtn.click();
     fixture.detectChanges();
 
-    expect(root().querySelector('.modal-backdrop')).toBeNull();
+    expect(root().querySelector('dialog.ui-morph')).toBeNull();
   });
 
   it('filters the list by name or license number from the search box', () => {

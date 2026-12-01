@@ -2,12 +2,13 @@ import { ChangeDetectionStrategy, Component, effect, inject, input, output } fro
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { revealErrors, showError } from '@shared/forms/field-errors';
 import { UiButton } from '@shared/ui/ui-button/ui-button';
+import { UiSelect, UiSelectOption } from '@shared/ui/ui-select/ui-select';
 import { RegisterAdvancePayload, TripAdvanceDeliveryMethod } from '../../models/trip.models';
 
 /** Formulario para registrar un adelanto desde el detalle del viaje (S4-15). */
 @Component({
   selector: 'app-trip-advance-form',
-  imports: [ReactiveFormsModule, UiButton],
+  imports: [ReactiveFormsModule, UiButton, UiSelect],
   templateUrl: './trip-advance-form.html',
   styleUrl: './trip-advance-form.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -22,11 +23,14 @@ export class TripAdvanceForm {
 
   private readonly fb = inject(NonNullableFormBuilder);
 
-  protected readonly deliveryMethods: readonly { value: TripAdvanceDeliveryMethod; label: string }[] =
-    [
-      { value: 'TRANSFER', label: 'Transferencia bancaria' },
-      { value: 'CASH', label: 'Efectivo' },
-    ];
+  protected readonly deliveryMethods: readonly UiSelectOption[] = [
+    { value: 'TRANSFER', label: 'Transferencia bancaria' },
+    { value: 'CASH', label: 'Efectivo' },
+  ];
+  protected readonly currencies: readonly UiSelectOption[] = [
+    { value: 'PEN', label: 'PEN (Soles)' },
+    { value: 'USD', label: 'USD (Dólares)' },
+  ];
 
   protected readonly form = this.fb.group({
     amount: this.fb.control<number | null>(null, [Validators.required, Validators.min(0.01)]),
