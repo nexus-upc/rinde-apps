@@ -1,60 +1,95 @@
+// Vehículos del lienzo: encabezado con título de 32 px, control segmentado y, debajo, la lista de
+// unidades a la izquierda y la ficha de la unidad elegida en el panel de la derecha.
+:host {
+  display: block;
+  min-width: 0;
+}
+
 .fleet {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 16px;
+  height: calc(100dvh - 76px);
+  min-height: 520px;
+}
+
+.fleet__head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 40px;
+}
+
+.fleet__title {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  min-width: 0;
+
+  h1 {
+    margin: 0;
+    font-size: 32px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 40px;
+  }
+
+  span {
+    color: var(--arc-muted);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 .fleet__header-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .fleet__nav {
+  flex: none;
   align-self: flex-start;
 }
 
-.nav-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
-  border: 1px solid transparent;
-  border-radius: var(--arc-radius-pill);
-  background: transparent;
-  color: var(--arc-muted);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all var(--arc-dur-fast) var(--arc-ease-out);
+.fleet__body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.4fr);
+  gap: 16px;
+  min-height: 0;
+}
 
-  &:hover {
-    background: var(--arc-surface);
-    color: var(--arc-ink);
-  }
+.fleet__body--single {
+  grid-template-columns: minmax(0, 1fr);
+}
 
-  &--active {
-    background: var(--arc-ink);
-    color: var(--arc-bg);
-    font-weight: 600;
+.fleet__list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
 
-    &:hover {
-      background: var(--arc-ink);
-      color: var(--arc-bg);
-    }
+  &::-webkit-scrollbar {
+    display: none;
   }
 }
 
-.nav-tab__badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: var(--arc-radius-pill);
-  background: var(--arc-danger, #b91c1c);
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 700;
+@media (max-width: 1080px) {
+  .fleet {
+    height: auto;
+  }
+
+  .fleet__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fleet__list {
+    max-height: 360px;
+  }
 }

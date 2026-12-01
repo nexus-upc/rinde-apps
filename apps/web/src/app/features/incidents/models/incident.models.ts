@@ -61,3 +61,17 @@ export interface IncidentVehicleOption {
   readonly brand: string;
   readonly model: string;
 }
+
+/** Conductor mínimo para resolver el nombre de quien reportó (copia propia, sin importar la feature de conductores). */
+export interface IncidentDriverOption {
+  readonly userId: string | null;
+  readonly fullName: string;
+}
+
+/** Nombre del conductor que reportó, o un texto fijo si no hay coincidencia en la flota. */
+export function resolveDriverName(
+  reportedBy: string,
+  names: Readonly<Record<string, string>>,
+): string {
+  return names[reportedBy] ?? 'Conductor no registrado';
+}

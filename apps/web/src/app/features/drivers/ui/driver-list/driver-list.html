@@ -10,44 +10,52 @@
   </ul>
 } @else if (drivers().length === 0) {
   <div class="empty-state">
-    <p class="empty-state__title">No hay conductores registrados</p>
-    <p class="empty-state__description">
-      Utilice el botón "Registrar conductor" en la parte superior para incorporar el primer conductor a la empresa.
-    </p>
+    @if (searching()) {
+      <p class="empty-state__title">Ningún conductor coincide con la búsqueda</p>
+      <p class="empty-state__description">Revise el nombre o el número de licencia que escribió.</p>
+    } @else {
+      <p class="empty-state__title">No hay conductores registrados</p>
+      <p class="empty-state__description">
+        Utilice el botón "Registrar conductor" en la parte superior para incorporar el primer conductor a la empresa.
+      </p>
+    }
   </div>
 } @else {
+  <div class="driver-head" aria-hidden="true">
+    <span>Conductor</span>
+    <span>Licencia</span>
+    <span>Estado</span>
+    <span>Cuenta en la app</span>
+    <span></span>
+  </div>
+
   <ul class="driver-list" role="list">
     @for (driver of drivers(); track driver.id) {
       <li class="driver-row">
         <div class="driver-row__who">
-          <span class="driver-row__avatar" aria-hidden="true">
-            {{ driver.fullName.charAt(0) }}
-          </span>
-          <div class="driver-row__info">
-            <span class="driver-row__name">{{ driver.fullName }}</span>
-            <span class="driver-row__meta">
-              {{ driver.documentType }}: {{ driver.documentNumber }} &bull; Licencia: {{ driver.licenseNumber }} (Cat. {{ driver.licenseCategory }})
-            </span>
-            <span class="driver-row__account">
-              @if (driver.userId) {
-                <span class="account-tag account-tag--linked">Cuenta vinculada</span>
-              } @else {
-                <span class="account-tag account-tag--none">Sin cuenta de acceso</span>
-              }
-              &bull; Vence: {{ driver.licenseExpirationDate | date:'mediumDate' }}
-            </span>
-          </div>
+          <span class="driver-row__avatar" aria-hidden="true">{{ initials(driver.fullName) }}</span>
+          <span class="driver-row__name">{{ driver.fullName }}</span>
         </div>
 
-        <div class="driver-row__status">
-          <span
-            class="status-pill"
-            [class.status-enabled]="driver.status === 'ENABLED'"
-            [class.status-disabled]="driver.status === 'DISABLED'"
-          >
-            {{ statusLabels[driver.status] ?? driver.status }}
-          </span>
-        </div>
+        <span class="driver-row__license">
+          {{ formatCategory(driver.licenseCategory) }} · vence {{ driver.licenseExpirationDate | date:'MM/yyyy' }}
+        </span>
+
+        <span
+          class="driver-row__status"
+          [class.status-enabled]="driver.status === 'ENABLED'"
+          [class.status-disabled]="driver.status === 'DISABLED'"
+        >
+          {{ statusLabels[driver.status] ?? driver.status }}
+        </span>
+
+        <span class="driver-row__account">
+          @if (driver.userId) {
+            Activa
+          } @else {
+            Sin cuenta
+          }
+        </span>
 
         <div class="driver-row__action">
           <button
@@ -56,7 +64,7 @@
             type="button"
             (click)="driverSelected.emit(driver)"
           >
-            Ver Ficha
+            Ver ficha
           </button>
         </div>
       </li>

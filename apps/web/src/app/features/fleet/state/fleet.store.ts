@@ -76,10 +76,12 @@ export class FleetStore {
       onSuccess: (vehicles) => {
         this.vehiclesState.set(vehicles);
         this.loadState.set('ready');
-        if (initialVehicleId) {
-          const match = vehicles.find((v) => v.id === initialVehicleId);
-          if (match) {
-            this.openVehicleDetail(match);
+        // Solo la carga inicial (con o sin id en la URL) elige unidad; un refresco no cambia la elegida.
+        if (initialVehicleId !== undefined && !this.selectedVehicleState()) {
+          const target =
+            vehicles.find((v) => v.id === initialVehicleId) ?? vehicles[0];
+          if (target) {
+            this.openVehicleDetail(target);
           }
         }
       },
@@ -150,6 +152,12 @@ export class FleetStore {
       },
       errorMessage: 'No se pudo registrar el mantenimiento. Verifique los datos ingresados.',
     });
+  }
+
+  /** Elige una unidad de la lista; tocar la que ya está abierta no vuelve a consultar la ficha. */
+  selectVehicle(vehicle: Vehicle): void {
+    if (this.selectedVehicleState()?.id === vehicle.id) return;
+    this.openVehicleDetail(vehicle);
   }
 
   openVehicleDetail(vehicle: Vehicle): void {

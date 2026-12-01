@@ -112,8 +112,8 @@ describe('DriversPage', () => {
     expect(root().textContent).toContain('2 conductores');
     expect(root().textContent).toContain('Luis Quispe Mamani');
     expect(root().textContent).toContain('Jorge Salas Vargas');
-    expect(root().textContent).toContain('Cuenta vinculada');
-    expect(root().textContent).toContain('Sin cuenta de acceso');
+    expect(root().textContent).toContain('Activa');
+    expect(root().textContent).toContain('Sin cuenta');
   });
 
   it('filters out non-active accounts in the DRIVER selector', () => {
@@ -250,7 +250,7 @@ describe('DriversPage', () => {
     fixture.detectChanges();
 
     const viewDetailBtn = root().querySelector('.driver-row button') as HTMLButtonElement;
-    expect(viewDetailBtn.textContent).toContain('Ver Ficha');
+    expect(viewDetailBtn.textContent).toContain('Ver ficha');
     viewDetailBtn.click();
     fixture.detectChanges();
 
@@ -270,6 +270,28 @@ describe('DriversPage', () => {
     fixture.detectChanges();
 
     expect(root().querySelector('.modal-backdrop')).toBeNull();
+  });
+
+  it('filters the list by name or license number from the search box', () => {
+    http.expectOne(DRIVERS_URL).flush(MOCK_DRIVERS);
+    http.expectOne(ACCOUNTS_URL).flush(MOCK_ACCOUNTS);
+    fixture.detectChanges();
+
+    const search = root().querySelector('input[type="search"]') as HTMLInputElement;
+    search.value = 'q87654321';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const rows = root().querySelectorAll('.driver-row');
+    expect(rows.length).toBe(1);
+    expect(root().textContent).toContain('Jorge Salas Vargas');
+
+    search.value = 'nadie';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(root().querySelectorAll('.driver-row').length).toBe(0);
+    expect(root().textContent).toContain('Ningún conductor coincide con la búsqueda');
   });
 
   it('handles load failure with error state panel and retry', () => {

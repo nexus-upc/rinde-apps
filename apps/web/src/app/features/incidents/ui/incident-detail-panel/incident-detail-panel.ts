@@ -7,24 +7,25 @@ import {
   Incident,
   IncidentStatus,
   IncidentType,
+  resolveDriverName,
 } from '../../models/incident.models';
 
-/** Modal de detalle de incidencia con evidencia, transición a atención y datos de cierre (US30 y US31). */
+/** Panel lateral con el detalle de la incidencia elegida, su evidencia y sus acciones (US30 y US31). */
 @Component({
-  selector: 'app-incident-detail-modal',
+  selector: 'app-incident-detail-panel',
   imports: [DatePipe, UiButton],
-  templateUrl: './incident-detail-modal.html',
-  styleUrl: './incident-detail-modal.scss',
+  templateUrl: './incident-detail-panel.html',
+  styleUrl: './incident-detail-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class IncidentDetailModal {
+export class IncidentDetailPanel {
   readonly incident = input<Incident | null>(null);
   readonly tripLabels = input<Readonly<Record<string, string>>>({});
   readonly vehicleLabels = input<Readonly<Record<string, string>>>({});
+  readonly driverNames = input<Readonly<Record<string, string>>>({});
   readonly busy = input(false);
   readonly error = input<string | null>(null);
 
-  readonly closeModal = output<void>();
   readonly moveToInProgress = output<string>();
   readonly requestClose = output<Incident>();
 
@@ -38,6 +39,10 @@ export class IncidentDetailModal {
 
   protected tripDisplay(tripId: string): string {
     return this.tripLabels()[tripId] ?? tripId;
+  }
+
+  protected driverDisplay(reportedBy: string): string {
+    return resolveDriverName(reportedBy, this.driverNames());
   }
 
   protected vehicleDisplay(vehicleId: string): string {

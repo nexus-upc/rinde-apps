@@ -9,11 +9,14 @@
         [checked]="selectedId() === plan.planId"
         (change)="planSelected.emit(plan.planId)"
       />
-      <span class="subscription__plan-info"
-        ><span class="subscription__plan-name">{{ plan.name }}</span
-        ><span>Hasta {{ plan.unitLimit }} vehículos</span></span
-      >
-      <span class="subscription__price">{{ money(plan.monthlyPrice) }}<span>por mes</span></span>
+      <span class="subscription__plan-info">
+        <span class="subscription__plan-name">{{ plan.name }}</span>
+        <span class="subscription__plan-units">Hasta {{ plan.unitLimit }} vehículos</span>
+      </span>
+      <span class="subscription__price">
+        <span class="subscription__price-value">{{ money(plan.monthlyPrice) }}</span>
+        <span class="subscription__price-period">por mes</span>
+      </span>
     </label>
   }
 </fieldset>

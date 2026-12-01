@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { formatDate, formatDateTime } from '@shared/formatters/formatters';
@@ -22,10 +22,18 @@ import {
   historyStatusTone,
 } from '../../models/fleet.models';
 
-/** Ficha detallada de la unidad vehicular con salud técnica e historial unificado. */
+const ISO_DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+interface NextMaintenance {
+  readonly date: string;
+  readonly text: string;
+  readonly overdue: boolean;
+}
+
+/** Ficha de la unidad en el panel derecho: encabezado, tres tarjetas de mantenimiento e historial. */
 @Component({
   selector: 'app-vehicle-detail-modal',
-  imports: [DatePipe, DecimalPipe, RouterLink, FilterBar, StatePanel, StatusBadge, UiButton],
+  imports: [DecimalPipe, RouterLink, FilterBar, StatePanel, StatusBadge, UiButton],
   templateUrl: './vehicle-detail-modal.html',
   styleUrl: './vehicle-detail-modal.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,8 +71,25 @@ export class VehicleDetailModal {
     return formatDateTime(item.date);
   }
 
-  protected formatMaintenanceDate(dateValue: string | null | undefined): string {
-    return formatDate(dateValue, 'No programada');
+  /** Próxima fecha de mantenimiento en formato corto y su distancia en días desde hoy. */
+  protected nextMaintenance(): NextMaintenance | null {
+    const raw = this.history()?.nextMaintenanceDate ?? this.health()?.nextMaintenanceDate;
+    const match = raw ? ISO_DATE_ONLY.exec(raw) : null;
+    if (!match) return null;
+
+    const [, year, month, day] = match;
+    const target = new Date(Number(year), Number(month) - 1, Number(day));
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const days = Math.round((target.getTime() - today.getTime()) / 86_400_000);
+    const date = `${day}/${month}`;
+
+    if (days < 0) {
+      const late = -days;
+      return { date, text: `vencido hace ${late} ${late === 1 ? 'día' : 'días'}`, overdue: true };
+    }
+    if (days === 0) return { date, text: 'hoy', overdue: false };
+    return { date, text: `en ${days} ${days === 1 ? 'día' : 'días'}`, overdue: false };
   }
 
   protected formatTitle(item: VehicleHistoryItem): string {

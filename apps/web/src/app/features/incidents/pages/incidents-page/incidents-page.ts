@@ -1,30 +1,20 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { PageHeader } from '@shared/ui/page-header/page-header';
 import { StatePanel } from '@shared/ui/state-panel/state-panel';
-import { UiButton } from '@shared/ui/ui-button/ui-button';
-import {
-  INCIDENT_STATUS_LABELS,
-  Incident,
-  IncidentStatus,
-} from '../../models/incident.models';
+import { Incident, IncidentStatus } from '../../models/incident.models';
 import { IncidentStore } from '../../state/incident.store';
 import { IncidentCloseModal } from '../../ui/incident-close-modal/incident-close-modal';
-import { IncidentDetailModal } from '../../ui/incident-detail-modal/incident-detail-modal';
+import { IncidentDetailPanel } from '../../ui/incident-detail-panel/incident-detail-panel';
 import { IncidentList } from '../../ui/incident-list/incident-list';
+
+/** Modos de la barra "Sin cerrar, Cerradas, Todas". */
+type IncidentMode = 'open' | 'closed' | 'all';
 
 /** Pantalla de consulta, atención y cierre de incidencias operativas (US30 y US31). */
 @Component({
   selector: 'app-incidents-page',
   providers: [IncidentStore],
-  imports: [
-    PageHeader,
-    StatePanel,
-    UiButton,
-    IncidentList,
-    IncidentDetailModal,
-    IncidentCloseModal,
-  ],
+  imports: [StatePanel, IncidentList, IncidentDetailPanel, IncidentCloseModal],
   templateUrl: './incidents-page.html',
   styleUrl: './incidents-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,16 +23,61 @@ export class IncidentsPage implements OnInit {
   protected readonly store = inject(IncidentStore);
   private readonly route = inject(ActivatedRoute);
 
-  protected readonly statusInput = signal<IncidentStatus | ''>('');
-  protected readonly tripIdInput = signal('');
-  protected readonly vehicleIdInput = signal('');
+  protected readonly mode = signal<IncidentMode>('open');
 
-  protected readonly statusOptions: readonly { value: IncidentStatus | ''; label: string }[] = [
-    { value: '', label: 'Todos los estados' },
-    { value: 'OPEN', label: INCIDENT_STATUS_LABELS.OPEN },
-    { value: 'IN_PROGRESS', label: INCIDENT_STATUS_LABELS.IN_PROGRESS },
-    { value: 'CLOSED', label: INCIDENT_STATUS_LABELS.CLOSED },
+  protected readonly modeOptions: readonly { value: IncidentMode; label: string }[] = [
+    { value: 'open', label: 'Sin cerrar' },
+    { value: 'closed', label: 'Cerradas' },
+    { value: 'all', label: 'Todas' },
   ];
+
+  /** Incidencias que el modo deja ver; el store solo filtra por un estado, así que "Sin cerrar" se separa aquí. */
+  private readonly visible = computed(() => {
+    const list = this.store.incidents();
+    switch (this.mode()) {
+      case 'open':
+        return list.filter((item) => item.status !== 'CLOSED');
+      case 'closed':
+        return list.filter((item) => item.status === 'CLOSED');
+      default:
+        return list;
+    }
+  });
+
+  protected readonly openItems = computed(() =>
+    this.visible().filter((item) => item.status !== 'CLOSED'),
+  );
+
+  protected readonly closedItems = computed(() =>
+    this.visible().filter((item) => item.status === 'CLOSED'),
+  );
+
+  /** Incidencia del panel: la elegida o, si no hay ninguna, la primera de la lista. */
+  protected readonly activeIncident = computed<Incident | null>(
+    () =>
+      this.store.selectedIncident() ??
+      this.openItems()[0] ??
+      this.closedItems()[0] ??
+      null,
+  );
+
+  protected readonly summaryLabel = computed(() => {
+    const list = this.store.incidents();
+    const countOf = (status: IncidentStatus) =>
+      list.filter((item) => item.status === status).length;
+    const open = countOf('OPEN');
+    const progress = countOf('IN_PROGRESS');
+    const closed = countOf('CLOSED');
+
+    switch (this.mode()) {
+      case 'open':
+        return `${open} ${open === 1 ? 'abierta' : 'abiertas'} · ${progress} en atención`;
+      case 'closed':
+        return `${closed} ${closed === 1 ? 'cerrada' : 'cerradas'}`;
+      default:
+        return `${open + progress} sin cerrar · ${closed} ${closed === 1 ? 'cerrada' : 'cerradas'}`;
+    }
+  });
 
   ngOnInit(): void {
     const query = this.route.snapshot.queryParamMap;
@@ -54,9 +89,7 @@ export class IncidentsPage implements OnInit {
     const initialTripId = query?.get('tripId') ?? '';
     const initialVehicleId = query?.get('vehicleId') ?? '';
 
-    this.statusInput.set(initialStatus);
-    this.tripIdInput.set(initialTripId);
-    this.vehicleIdInput.set(initialVehicleId);
+    this.mode.set(initialStatus === 'CLOSED' ? 'closed' : 'open');
 
     this.store.loadInitial({
       status: initialStatus,
@@ -70,39 +103,28 @@ export class IncidentsPage implements OnInit {
     }
   }
 
-  protected onStatusSelected(event: Event): void {
-    const raw = (event.target as HTMLSelectElement | null)?.value ?? '';
-    const nextStatus: IncidentStatus | '' =
-      raw === 'OPEN' || raw === 'IN_PROGRESS' || raw === 'CLOSED' ? raw : '';
-    this.statusInput.set(nextStatus);
-    this.applyFilters();
+  protected onModeSelected(next: IncidentMode): void {
+    this.mode.set(next);
+    this.reload(this.store.tripIdFilter(), this.store.vehicleIdFilter());
   }
 
-  protected onTripIdInput(event: Event): void {
-    this.tripIdInput.set((event.target as HTMLInputElement | null)?.value ?? '');
-  }
-
-  protected onVehicleIdInput(event: Event): void {
-    this.vehicleIdInput.set((event.target as HTMLInputElement | null)?.value ?? '');
-  }
-
-  protected applyFilters(event?: Event): void {
-    event?.preventDefault();
-    this.store.applyFilters({
-      status: this.statusInput(),
-      tripId: this.tripIdInput(),
-      vehicleId: this.vehicleIdInput(),
-    });
-  }
-
-  protected clearFilters(): void {
-    this.statusInput.set('');
-    this.tripIdInput.set('');
-    this.vehicleIdInput.set('');
-    this.store.resetFilters();
+  /** Quita un filtro que llegó desde otra pantalla y recarga la lista. */
+  protected removeFilter(kind: 'trip' | 'vehicle'): void {
+    this.reload(
+      kind === 'trip' ? '' : this.store.tripIdFilter(),
+      kind === 'vehicle' ? '' : this.store.vehicleIdFilter(),
+    );
   }
 
   protected onSelectIncident(incident: Incident): void {
     this.store.openDetail(incident);
+  }
+
+  private reload(tripId: string, vehicleId: string): void {
+    this.store.applyFilters({
+      status: this.mode() === 'closed' ? 'CLOSED' : '',
+      tripId,
+      vehicleId,
+    });
   }
 }

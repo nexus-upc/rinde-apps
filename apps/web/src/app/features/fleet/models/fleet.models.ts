@@ -78,16 +78,16 @@ export const MAINTENANCE_TYPES = [
 /** Etiquetas amigables para el estado operativo del vehículo. */
 export const VEHICLE_STATUS_LABELS: Record<string, string> = {
   AVAILABLE: 'Disponible',
-  IN_TRIP: 'En Viaje',
-  IN_MAINTENANCE: 'En Mantenimiento',
-  MAINTENANCE: 'En Mantenimiento',
+  IN_TRIP: 'En viaje',
+  IN_MAINTENANCE: 'En mantenimiento',
+  MAINTENANCE: 'En mantenimiento',
 };
 
 /** Etiquetas amigables para el estado del mantenimiento preventivo. */
 export const MAINTENANCE_STATE_LABELS: Record<string, string> = {
-  UP_TO_DATE: 'Al Día',
-  DUE_SOON: 'Mantenimiento Próximo',
-  OVERDUE: 'Mantenimiento Vencido',
+  UP_TO_DATE: 'Al día',
+  DUE_SOON: 'Mantenimiento próximo',
+  OVERDUE: 'Mantenimiento vencido',
 };
 
 export type VehicleHistoryItemType = 'TRIP' | 'MAINTENANCE' | 'INCIDENT';

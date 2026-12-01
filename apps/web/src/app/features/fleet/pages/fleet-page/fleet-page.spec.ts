@@ -105,9 +105,21 @@ describe('FleetPage', () => {
     fixture.detectChanges();
   }
 
+  // La carga inicial elige la primera unidad y pide su ficha e historial.
+  function flushSelection(): void {
+    http
+      .expectOne(`${environment.apiBaseUrl}/api/v1/vehicles/veh-01/maintenance-status`)
+      .flush(MOCK_HEALTH);
+    http
+      .expectOne((req) => req.url === `${environment.apiBaseUrl}/api/v1/vehicles/veh-01/history`)
+      .flush(VEHICLE_HISTORY_FIXTURE);
+    fixture.detectChanges();
+  }
+
   it('shows loading skeleton, then displays vehicle rows, tabs and count labels', () => {
     expect(root().querySelector('[aria-busy="true"]')).not.toBeNull();
     flushInitialLoad();
+    flushSelection();
 
     const rows = root().querySelectorAll('.vehicle-row');
     expect(rows.length).toBe(2);
@@ -115,13 +127,14 @@ describe('FleetPage', () => {
     expect(root().textContent).toContain('ABC-123');
     expect(root().textContent).toContain('Volvo FH 540');
     expect(root().textContent).toContain('Disponible');
-    expect(root().textContent).toContain('Alertas de Mantenimiento');
+    expect(root().textContent).toContain('Alertas de mantenimiento');
   });
 
   it('switches to alerts tab and lists active maintenance alerts with badges', () => {
     flushInitialLoad();
+    flushSelection();
 
-    const alertsTab = button('Alertas de Mantenimiento');
+    const alertsTab = button('Alertas de mantenimiento');
     expect(alertsTab).toBeTruthy();
     alertsTab.click();
     fixture.detectChanges();
@@ -131,12 +144,13 @@ describe('FleetPage', () => {
     expect(alertRows.length).toBe(2);
     expect(root().textContent).toContain('La unidad tiene un mantenimiento próximo.');
     expect(root().textContent).toContain('La unidad tiene el mantenimiento vencido.');
-    expect(root().textContent).toContain('Mantenimiento Próximo');
-    expect(root().textContent).toContain('Mantenimiento Vencido');
+    expect(root().textContent).toContain('Mantenimiento próximo');
+    expect(root().textContent).toContain('Mantenimiento vencido');
   });
 
   it('allows registering a new vehicle and adding it to the list', () => {
     flushInitialLoad();
+    flushSelection();
 
     button('Registrar vehículo').click();
     fixture.detectChanges();
@@ -184,6 +198,7 @@ describe('FleetPage', () => {
 
   it('successfully opens maintenance form, submits record and reloads data', () => {
     flushInitialLoad();
+    flushSelection();
 
     button('Registrar mantenimiento').click();
     fixture.detectChanges();
@@ -231,7 +246,8 @@ describe('FleetPage', () => {
     // Expect reload of vehicles and alerts
     http.expectOne(VEHICLES_URL).flush(MOCK_VEHICLES);
     http.expectOne(ALERTS_URL).flush(MOCK_ALERTS);
-    fixture.detectChanges();
+    // La unidad elegida (veh-01) se vuelve a consultar después de registrar el mantenimiento.
+    flushSelection();
 
     expect(toasts.show).toHaveBeenCalledWith('Mantenimiento técnico registrado exitosamente.');
     expect(root().querySelector('app-maintenance-form')).toBeNull();
@@ -409,6 +425,7 @@ describe('FleetPage', () => {
 
   it('displays error message when recording maintenance fails with API error', () => {
     flushInitialLoad();
+    flushSelection();
 
     button('Registrar mantenimiento').click();
     fixture.detectChanges();
