@@ -2,12 +2,11 @@
   @if (expense(); as item) {
     <div class="detail-card__head">
       <div class="detail-card__titles">
-        <h2 id="selected-expense-title">
-          {{ getCategoryLabel(item) }} ({{ formatAmount(item.amount, item.currency) }})
-        </h2>
-        <p class="field__hint">Viaje {{ tripCode() }} | {{ driverName() }}</p>
+        <span class="detail-card__trip">{{ tripCode() }} · {{ driverName() }}</span>
+        <h2 id="selected-expense-title">{{ getCategoryLabel(item) }}</h2>
+        <app-status-badge [tone]="getStatusTone(item)" [label]="getStatusLabel(item)" />
       </div>
-      <app-status-badge [tone]="getStatusTone(item)" [label]="getStatusLabel(item)" />
+      <strong class="detail-card__amount">{{ formatAmount(item.amount, item.currency) }}</strong>
     </div>
 
     <div class="proof-box" aria-label="Vista previa del comprobante">
@@ -94,21 +93,21 @@
       <div class="detail-card__actions">
         <button
           uiButton
+          variant="white"
+          type="button"
+          [disabled]="busy()"
+          (click)="requestObserve(item)"
+        >
+          Observar
+        </button>
+        <button
+          uiButton
           variant="primary"
           type="button"
           [disabled]="busy()"
           (click)="requestApprove(item)"
         >
-          Aprobar gasto
-        </button>
-        <button
-          uiButton
-          variant="secondary"
-          type="button"
-          [disabled]="busy()"
-          (click)="requestObserve(item)"
-        >
-          Observar gasto
+          Aprobar
         </button>
       </div>
     }

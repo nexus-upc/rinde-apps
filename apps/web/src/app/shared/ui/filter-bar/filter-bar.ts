@@ -32,9 +32,6 @@ import { UiButton } from '../ui-button/ui-button';
       flex-wrap: wrap;
       align-items: end;
       gap: 12px 16px;
-      padding: 16px;
-      border-radius: var(--arc-radius-row);
-      background: var(--arc-surface);
     }
 
     .filter-bar__fields {

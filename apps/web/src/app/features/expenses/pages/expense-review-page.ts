@@ -9,32 +9,55 @@ import {
 import { ActivatedRoute } from '@angular/router';
 import { formatPen } from '@shared/formatters/formatters';
 import { ConfirmDialog } from '@shared/ui/confirm-dialog/confirm-dialog';
-import { FilterBar } from '@shared/ui/filter-bar/filter-bar';
-import { PageHeader } from '@shared/ui/page-header/page-header';
 import { Pagination } from '@shared/ui/pagination/pagination';
 import { StatePanel } from '@shared/ui/state-panel/state-panel';
-import { StatusBadge } from '@shared/ui/status-badge/status-badge';
 import {
   EXPENSE_CATEGORY_LABELS,
-  EXPENSE_STATUS_FILTER_OPTIONS,
   Expense,
   ExpenseStatusFilterValue,
 } from '../models/expense.models';
 import { ExpenseReviewStore } from '../state/expense-review.store';
 import { ExpenseDetailPanel } from '../ui/expense-detail-panel/expense-detail-panel';
 import { ExpenseTable } from '../ui/expense-table/expense-table';
+import { ExpenseTripSummary } from '../ui/expense-trip-summary/expense-trip-summary';
+
+const PERIODS = [
+  { value: 'all', label: 'Todas las fechas' },
+  { value: '7', label: 'Últimos 7 días' },
+  { value: '30', label: 'Últimos 30 días' },
+  { value: 'month', label: 'Este mes' },
+] as const;
+
+/** Fechas AAAA-MM-DD de cada período; "all" deja el rango vacío. */
+function periodRange(value: string): { from: string; to: string } | null {
+  const today = new Date();
+  const day = (date: Date) =>
+    `${date.getFullYear()}-${`${date.getMonth() + 1}`.padStart(2, '0')}-${`${date.getDate()}`.padStart(2, '0')}`;
+  switch (value) {
+    case 'all':
+      return { from: '', to: '' };
+    case '7':
+    case '30': {
+      const start = new Date(today);
+      start.setDate(today.getDate() - Number(value) + 1);
+      return { from: day(start), to: day(today) };
+    }
+    case 'month':
+      return { from: day(new Date(today.getFullYear(), today.getMonth(), 1)), to: day(today) };
+    default:
+      return null;
+  }
+}
 
 /** Bandeja global de gastos de la empresa con filtros, paginación y revisión (S4-12). */
 @Component({
   selector: 'app-expense-review-page',
   providers: [ExpenseReviewStore],
   imports: [
-    PageHeader,
-    StatusBadge,
-    FilterBar,
     Pagination,
     StatePanel,
     ConfirmDialog,
+    ExpenseTripSummary,
     ExpenseTable,
     ExpenseDetailPanel,
   ],
@@ -46,7 +69,27 @@ export class ExpenseReviewPage implements OnInit {
   protected readonly store = inject(ExpenseReviewStore);
   private readonly route = inject(ActivatedRoute);
 
-  protected readonly statusOptions = EXPENSE_STATUS_FILTER_OPTIONS;
+  /** Estados del control segmentado del lienzo; los demás valores siguen válidos por URL. */
+  protected readonly quickStatuses: ReadonlyArray<{
+    readonly value: ExpenseStatusFilterValue;
+    readonly label: string;
+  }> = [
+    { value: 'REGISTERED,PENDING_SUPPORT', label: 'Por revisar' },
+    { value: 'OBSERVED', label: 'Observados' },
+    { value: 'APPROVED', label: 'Aprobados' },
+    { value: '', label: 'Todos' },
+  ];
+  protected readonly periods = PERIODS;
+  /** Período que corresponde a las fechas del filtro; otras fechas se muestran como elegidas. */
+  protected readonly period = computed(() => {
+    const from = this.store.fromFilter();
+    const to = this.store.toFilter();
+    const match = PERIODS.find((option) => {
+      const range = periodRange(option.value);
+      return range && range.from === from && range.to === to;
+    });
+    return match?.value ?? 'custom';
+  });
   protected readonly pendingApproval = signal<Expense | null>(null);
 
   protected readonly selectedTripCode = computed(() => {
@@ -84,8 +127,7 @@ export class ExpenseReviewPage implements OnInit {
     this.store.initialize(tripIdFromRoute);
   }
 
-  protected onStatusChange(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value as ExpenseStatusFilterValue;
+  protected onStatusValue(value: ExpenseStatusFilterValue): void {
     this.store.setStatusFilter(value);
   }
 
@@ -97,12 +139,10 @@ export class ExpenseReviewPage implements OnInit {
     this.store.setDriverFilter((event.target as HTMLSelectElement).value);
   }
 
-  protected onFromChange(event: Event): void {
-    this.store.setFromFilter((event.target as HTMLInputElement).value);
-  }
-
-  protected onToChange(event: Event): void {
-    this.store.setToFilter((event.target as HTMLInputElement).value);
+  protected onPeriodChange(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    const range = periodRange(value);
+    if (range) this.store.setDateRange(range.from, range.to);
   }
 
   onClearFilters(): void {

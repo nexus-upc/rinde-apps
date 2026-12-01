@@ -1,0 +1,68 @@
+// Registro del lienzo: opciones en una columna de 400 y formulario de 480 con RUC y razón social juntos.
+.register--options {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(400px, 100%);
+}
+
+.register__title {
+  margin-top: 16px;
+}
+
+.register__alternatives {
+  width: 100%;
+  margin-top: 32px;
+}
+
+.register__terms {
+  align-self: stretch;
+  margin-top: 16px;
+}
+
+.register--form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(480px, 100%);
+}
+
+.register__heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 8px;
+
+  .access-lead {
+    margin-top: 8px;
+  }
+}
+
+.register__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+
+  &--ruc {
+    grid-template-columns: 160px minmax(0, 1fr);
+  }
+}
+
+.register__number {
+  font-variant-numeric: tabular-nums;
+}
+
+.register__submit {
+  margin-top: 8px;
+}
+
+.register--sent {
+  text-align: center;
+}
+
+@media (max-width: 520px) {
+  .register__row,
+  .register__row--ruc {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

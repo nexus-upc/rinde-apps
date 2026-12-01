@@ -1,20 +1,12 @@
-import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { StatePanel } from '@shared/ui/state-panel/state-panel';
 import { fromEvent } from 'rxjs';
 import { filter } from 'rxjs/operators';
-import { DashboardMetrics, TripStatus, TripSummary } from '../../models/home.models';
+import { TripSummary } from '../../models/home.models';
 import { HomeStore } from '../../state/home.store';
-
-const STATUS_LABELS: Record<TripStatus, string> = {
-  SCHEDULED: 'Programado',
-  ASSIGNED: 'Asignado',
-  IN_ROUTE: 'En ruta',
-  FINISHED: 'Finalizado',
-  SETTLED: 'Liquidado',
-};
+import { HomeMap, MapTruck } from '../../ui/home-map/home-map';
 
 const dayFormat = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short' });
 const longFormat = new Intl.DateTimeFormat('es-PE', {
@@ -22,39 +14,115 @@ const longFormat = new Intl.DateTimeFormat('es-PE', {
   day: 'numeric',
   month: 'long',
 });
+const INCIDENT_TYPES: Record<string, string> = {
+  BREAKDOWN: 'Avería',
+  DELAY: 'Retraso',
+  OTHER: 'Otra',
+};
 
-/** Inicio de la empresa: lo que está en ruta, lo que sale y la semana, sobre el tablero de viajes. */
+/** Panel de la empresa como el lienzo: mapa de los camiones en ruta, pendientes y viajes de hoy. */
 @Component({
   selector: 'app-home-page',
   providers: [HomeStore],
-  imports: [RouterLink, StatePanel, DecimalPipe],
+  imports: [RouterLink, StatePanel, HomeMap],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomePage {
   protected readonly store = inject(HomeStore);
-  protected readonly greeting = greetingFor(new Date().getHours());
-  protected readonly todayLabel = capitalize(longFormat.format(new Date()));
-  protected readonly weekPeak = computed(() =>
-    Math.max(1, ...this.store.week().map((day) => day.count)),
-  );
-  protected readonly weekRangeLabel = computed(() => {
-    const { from, to } = this.store.weekRange();
-    return `${dayLabel(from)} a ${dayLabel(to)}`;
+  protected readonly todayLabel = longFormat.format(new Date()).replace(',', '');
+  protected readonly selectedTripId = signal<string | null>(null);
+
+  protected readonly trucks = computed<readonly MapTruck[]>(() => {
+    const incidentTrips = new Set(this.store.incidents().map((item) => item.tripId));
+    return this.store.located().map((item) => ({
+      tripId: item.tripId,
+      latitude: item.latitude!,
+      longitude: item.longitude!,
+      label: this.store.plate(item.vehicleId) ?? item.code,
+      alert: incidentTrips.has(item.tripId),
+    }));
   });
 
-  protected readonly inRouteLabel = computed(() => {
+  protected readonly inRouteCount = computed(() => {
     const count = this.store.inRoute().length;
-    if (count === 0) return 'Ningún viaje en camino';
-    return count === 1 ? '1 viaje en camino' : `${count} viajes en camino`;
+    return count === 1 ? '1 camión' : `${count} camiones`;
   });
-  protected readonly assignmentLabel = computed(() => {
-    const count = this.store.unassigned().length;
-    if (count === 0) return 'Todas las salidas programadas tienen unidad y conductor.';
-    return count === 1
-      ? '1 salida espera unidad y conductor.'
-      : `${count} salidas esperan unidad y conductor.`;
+
+  protected readonly notSharedLabel = computed(() => {
+    const count = this.store.notShared().length;
+    return count === 1 ? '1 sin ubicación' : `${count} sin ubicación`;
+  });
+
+  /** Viaje de la tarjeta: el elegido en el mapa o el primero que compartió su ubicación. */
+  protected readonly selected = computed(() => {
+    const located = this.store.located();
+    const chosen = located.find((item) => item.tripId === this.selectedTripId()) ?? located[0];
+    const fallback = this.store.inRoute()[0];
+    const tripId = chosen?.tripId ?? fallback?.id;
+    if (!tripId) return null;
+    const trip = this.store.tripById(tripId);
+    const code = trip?.code ?? chosen?.code ?? '';
+    const parts = [
+      this.store.driverName(trip?.driverId ?? null),
+      this.store.plate(trip?.vehicleId ?? chosen?.vehicleId ?? null),
+      chosen?.recordedAt ? since(chosen.recordedAt) : 'Ubicación no compartida',
+    ].filter(Boolean);
+    return {
+      tripId,
+      code,
+      route: trip ? this.route(trip) : code,
+      detail: parts.join(' · '),
+    };
+  });
+
+  protected readonly nextDepartureLabel = computed(() => {
+    const next = this.store.nextDeparture();
+    return next
+      ? `Próxima salida: ${this.route(next)}, ${this.day(next)}`
+      : 'Sin salidas programadas';
+  });
+
+  protected readonly pendingExpensesLabel = computed(() => {
+    const count = this.store.metrics()?.pendingExpenses;
+    if (count === undefined) return '—';
+    return count === 1 ? '1 gasto' : `${count} gastos`;
+  });
+
+  protected readonly pendingSettlementsLabel = computed(() => {
+    const count = this.store.metrics()?.pendingSettlements;
+    return count === undefined ? '—' : `${count} por cerrar`;
+  });
+
+  protected readonly maintenanceTile = computed(() => {
+    const first = this.store.maintenance()[0];
+    if (!first) return { value: 'Al día', hint: 'Sin mantenimientos vencidos', tone: 'none' };
+    const overdue = first.state === 'OVERDUE';
+    const extra = this.store.maintenance().length - 1;
+    return {
+      value: first.plateNumber,
+      hint:
+        `${overdue ? 'Vencido el' : 'Vence el'} ${shortDate(first.nextMaintenanceDate)}` +
+        (extra > 0 ? ` y ${extra} más` : ''),
+      tone: overdue ? 'danger' : 'wait',
+    };
+  });
+
+  protected readonly incidentTile = computed(() => {
+    const incidents = this.store.incidents();
+    const count = this.store.metrics()?.incidents.openCount ?? incidents.length;
+    const first = incidents[0];
+    const hint = first
+      ? [INCIDENT_TYPES[first.type] ?? first.type, this.store.plate(first.vehicleId)]
+          .filter(Boolean)
+          .join(' · ')
+      : 'Sin incidencias abiertas';
+    return {
+      value: count === 1 ? '1 abierta' : `${count} abiertas`,
+      hint,
+      open: count > 0,
+    };
   });
 
   constructor() {
@@ -67,51 +135,43 @@ export class HomePage {
       .subscribe(() => this.store.refresh());
   }
 
-  protected countLabel(count: number): string {
-    return count === 1 ? '1 viaje' : `${count} viajes`;
-  }
-
   protected route(trip: TripSummary): string {
     return `${trip.origin} a ${trip.destination}`;
   }
 
-  protected status(trip: TripSummary): string {
-    return STATUS_LABELS[trip.status];
-  }
-
   protected day(trip: TripSummary): string {
-    return trip.departureDate === this.store.today() ? 'hoy' : dayLabel(trip.departureDate);
+    return trip.departureDate === this.store.today() ? 'hoy' : shortDate(trip.departureDate);
   }
 
-  protected unit(trip: TripSummary): string {
-    return this.store.assignment(trip) ?? 'Sin asignar';
+  protected who(trip: TripSummary): string {
+    if (!trip.driverId) return 'sin conductor';
+    return this.store.driverName(trip.driverId) ?? 'conductor asignado';
   }
 
-  protected expenseTotals(m: DashboardMetrics): { currency: string; total: number }[] {
-    return Object.entries(m.approvedExpenseTotals).map(([currency, total]) => ({ currency, total }));
-  }
-
-  protected onFromChange(event: Event): void {
-    const val = (event.target as HTMLInputElement).value;
-    if (val) this.store.setPeriod(val, this.store.periodTo());
-  }
-
-  protected onToChange(event: Event): void {
-    const val = (event.target as HTMLInputElement).value;
-    if (val) this.store.setPeriod(this.store.periodFrom(), val);
+  protected rowEnd(trip: TripSummary): string {
+    switch (trip.status) {
+      case 'IN_ROUTE':
+        return 'En ruta';
+      case 'FINISHED':
+        return 'Terminado';
+      case 'SETTLED':
+        return 'Liquidado';
+      default:
+        return `Sale ${this.day(trip)}`;
+    }
   }
 }
 
-function dayLabel(iso: string): string {
-  const [year, month, day] = iso.split('-').map(Number);
+function shortDate(iso: string): string {
+  const [year, month, day] = iso.slice(0, 10).split('-').map(Number);
   return dayFormat.format(new Date(year ?? 0, (month ?? 1) - 1, day ?? 1)).replace('.', '');
 }
 
-function greetingFor(hour: number): string {
-  if (hour < 12) return 'Buenos días';
-  return hour < 19 ? 'Buenas tardes' : 'Buenas noches';
-}
-
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
+/** "hace 4 min" a partir de la hora del punto. */
+function since(iso: string): string {
+  const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (minutes < 1) return 'ahora';
+  if (minutes < 60) return `hace ${minutes} min`;
+  const hours = Math.round(minutes / 60);
+  return hours < 24 ? `hace ${hours} h` : `hace ${Math.round(hours / 24)} d`;
 }

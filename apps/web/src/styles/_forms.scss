@@ -22,14 +22,14 @@
   box-sizing: border-box;
   width: 100%;
   height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--arc-border-strong);
+  padding: 0 16px;
+  border: 0;
   border-radius: var(--arc-radius-control);
-  background: var(--arc-bg);
+  background: var(--arc-surface);
   color: var(--arc-ink);
-  font-size: 15px;
+  font-size: 14px;
   transition:
-    border-color var(--arc-dur-fast) var(--arc-ease-out),
+    background-color var(--arc-dur-fast) var(--arc-ease-out),
     box-shadow var(--arc-dur-fast) var(--arc-ease-out);
 
   &::placeholder {
@@ -37,17 +37,17 @@
   }
 
   &:hover:not(:disabled) {
-    border-color: var(--arc-faint);
+    background: #ecebea;
   }
 
   &:focus {
-    border-color: var(--arc-accent);
-    box-shadow: 0 0 0 3px var(--arc-focus-ring);
-    outline: 0;
+    outline: 2px solid var(--arc-accent);
+    outline-offset: 1px;
   }
 
-  &--invalid {
-    border-color: var(--arc-danger);
+  &--invalid,
+  &--invalid:hover:not(:disabled) {
+    box-shadow: inset 0 0 0 1px var(--arc-danger);
   }
 }
 

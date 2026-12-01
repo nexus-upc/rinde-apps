@@ -4,11 +4,17 @@ import {
   ElementRef,
   afterNextRender,
   computed,
+  inject,
   input,
   output,
   signal,
   viewChild,
 } from '@angular/core';
+import {
+  ChangePasswordRequest,
+  UpdateCompanyProfileRequest,
+} from '@features/account/models/account.models';
+import { AccountSettingsStore } from '@features/account/state/account-settings.store';
 import { AccountProfileSection } from '@features/account/ui/account-profile-section/account-profile-section';
 import { AccountSecuritySection } from '@features/account/ui/account-security-section/account-security-section';
 import { CompanyProfileSection } from '@features/account/ui/company-profile-section/company-profile-section';
@@ -50,17 +56,10 @@ const GROUPS: readonly { label: string; items: readonly SectionId[] }[] = [
   { label: 'Organización', items: ['company'] },
 ];
 
-const STATUS_LABELS: Readonly<Record<string, string>> = {
-  ACTIVE: 'Activa',
-  INVITED: 'Invitación pendiente',
-  DISABLED: 'Deshabilitada',
-  PENDING_VERIFICATION: 'Por verificar',
-  SUSPENDED: 'Suspendida',
-};
-
-/** Ajustes de la cuenta como ventana modal: enlaza las secciones de cuenta y conserva las próximas. */
+/** Ajustes de la cuenta como ventana modal: enlaza las secciones C7 y conserva las próximas. */
 @Component({
   selector: 'app-account-settings',
+  providers: [AccountSettingsStore],
   imports: [AccountProfileSection, AccountSecuritySection, CompanyProfileSection],
   templateUrl: './account-settings.html',
   styleUrl: './account-settings.scss',
@@ -76,6 +75,10 @@ export class AccountSettings {
   readonly closeTo = input<(() => HTMLElement | null) | null>(null);
   readonly closed = output<void>();
   readonly signOut = output<void>();
+  readonly fullNameUpdated = output<string>();
+  readonly companyTradeNameUpdated = output<string>();
+
+  protected readonly store = inject(AccountSettingsStore);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly rail = viewChild.required<ElementRef<HTMLElement>>('rail');
   private readonly thumb = viewChild.required<ElementRef<HTMLElement>>('thumb');
@@ -85,18 +88,15 @@ export class AccountSettings {
   protected readonly groups = GROUPS;
   protected readonly current = signal<SectionId>('profile');
   protected readonly section = computed(() => SECTIONS[this.current()]);
-  protected readonly initials = computed(() => initialsOf(this.profile()?.fullName, this.email()));
-  protected readonly facts = computed(() => {
-    const profile = this.profile();
-    if (!profile) return [];
-    return [
-      { label: 'Rol', value: this.roleLabel() },
-      { label: 'Estado de la cuenta', value: statusLabel(profile.status) },
-      { label: 'Empresa', value: profile.tenant.tradeName },
-      { label: 'RUC', value: profile.tenant.ruc },
-      { label: 'Estado de la empresa', value: statusLabel(profile.tenant.status) },
-    ];
-  });
+  protected readonly effectiveFullName = computed(
+    () => this.store.updatedUserProfile()?.fullName ?? this.profile()?.fullName ?? '',
+  );
+  protected readonly effectiveEmail = computed(
+    () => this.profile()?.email || this.email(),
+  );
+  protected readonly initials = computed(() =>
+    initialsOf(this.effectiveFullName() || undefined, this.effectiveEmail()),
+  );
 
   constructor() {
     afterNextRender(() => {
@@ -109,7 +109,30 @@ export class AccountSettings {
 
   protected pick(id: SectionId): void {
     this.current.set(id);
+    if (id === 'company') {
+      this.store.ensureCompanyLoaded();
+    }
     requestAnimationFrame(() => this.placeThumb(true));
+  }
+
+  protected onSaveProfile(fullName: string): void {
+    this.store.saveProfile(fullName, (updated) => {
+      this.fullNameUpdated.emit(updated.fullName);
+    });
+  }
+
+  protected onChangePassword(payload: ChangePasswordRequest): void {
+    this.store.changePassword(payload);
+  }
+
+  protected onSaveCompany(payload: UpdateCompanyProfileRequest): void {
+    this.store.saveCompany(payload, (updated) => {
+      this.companyTradeNameUpdated.emit(updated.tradeName);
+    });
+  }
+
+  protected onRetryCompany(): void {
+    this.store.reloadCompany();
   }
 
   /** Un clic sobre el fondo llega al propio dialog; dentro del panel llega a sus hijos. */
@@ -176,8 +199,4 @@ function reducedMotion(): boolean {
   return typeof window.matchMedia === 'function'
     ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
     : false;
-}
-
-function statusLabel(status: string): string {
-  return STATUS_LABELS[status] ?? status;
 }

@@ -33,6 +33,36 @@ export interface FleetDriver {
   readonly fullName: string;
 }
 
+/** Última ubicación de un viaje en ruta (C11); sin puntos, las coordenadas llegan en null. */
+export interface TripLocation {
+  readonly tripId: string;
+  readonly code: string;
+  readonly vehicleId: string | null;
+  readonly latitude: number | null;
+  readonly longitude: number | null;
+  readonly accuracyMeters: number | null;
+  readonly recordedAt: string | null;
+}
+
+/** Alerta de mantenimiento de Fleet; el inicio solo muestra las vencidas o próximas. */
+export interface MaintenanceAlert {
+  readonly vehicleId: string;
+  readonly plateNumber: string;
+  readonly state: 'UP_TO_DATE' | 'DUE_SOON' | 'OVERDUE' | string;
+  readonly nextMaintenanceDate: string;
+  readonly message: string;
+}
+
+/** Incidencia abierta, con lo que necesita la tarjeta del panel. */
+export interface OpenIncident {
+  readonly id: string;
+  readonly tripId: string;
+  readonly vehicleId: string;
+  readonly type: 'BREAKDOWN' | 'DELAY' | 'OTHER' | string;
+  readonly status: string;
+  readonly reportedAt: string;
+}
+
 /** Métricas agregadas del período; devueltas por GET /api/v1/dashboard/metrics?from=&to=. */
 export interface DashboardMetrics {
   readonly period: { readonly from: string; readonly to: string };
@@ -56,12 +86,7 @@ export interface DashboardMetrics {
 }
 
 export type DashboardExpenseCategory =
-  | 'FUEL'
-  | 'TOLL'
-  | 'FOOD'
-  | 'LODGING'
-  | 'MAINTENANCE'
-  | 'OTHER';
+  'FUEL' | 'TOLL' | 'FOOD' | 'LODGING' | 'MAINTENANCE' | 'OTHER';
 
 export type DashboardChartUnavailableSource = 'EXPENSE' | 'TRIP' | 'FLEET';
 

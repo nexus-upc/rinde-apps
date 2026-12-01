@@ -1,0 +1,198 @@
+<nav class="nav" [attr.aria-label]="label()">
+  <div class="nav__top">
+    <a class="nav__brand" [routerLink]="homePath()" aria-label="Rinde, ir al panel">
+      <app-brand-mark [size]="22" tone="mono" />
+    </a>
+    @if (showBell()) {
+      <a
+        class="nav__bell"
+        routerLink="/notifications"
+        routerLinkActive="is-active"
+        ariaCurrentWhenActive="page"
+        [attr.aria-label]="bellLabel()"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+          <path [attr.d]="icons.bell" />
+        </svg>
+        @if (unreadCount() > 0) {
+          <span class="nav__dot" aria-hidden="true"></span>
+        }
+      </a>
+    }
+  </div>
+
+  @if (card(); as company) {
+    @if (company.path) {
+      <a
+        class="nav__card"
+        [routerLink]="company.path"
+        routerLinkActive="is-active"
+        ariaCurrentWhenActive="page"
+        [attr.aria-label]="company.name + ', empresa y suscripción'"
+      >
+        <span class="nav__disc" aria-hidden="true">{{ company.initials }}</span>
+        <span class="nav__stack">
+          <span class="nav__strong">{{ company.name }}</span>
+          <span class="nav__soft">{{ company.detail }}</span>
+        </span>
+        <svg class="nav__chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+          <path [attr.d]="icons.chevronsUpDown" />
+        </svg>
+      </a>
+    } @else {
+      <div class="nav__card nav__card--static">
+        <span class="nav__disc" aria-hidden="true">{{ company.initials }}</span>
+        <span class="nav__stack">
+          <span class="nav__strong">{{ company.name }}</span>
+          <span class="nav__soft">{{ company.detail }}</span>
+        </span>
+      </div>
+    }
+  }
+
+  <button class="nav__search" type="button" aria-keyshortcuts="Control+K" (click)="openSearch()">
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path [attr.d]="icons.search" />
+    </svg>
+    <span class="nav__grow">Buscar</span>
+    <kbd class="nav__kbd">Ctrl K</kbd>
+  </button>
+
+  <div class="nav__groups">
+    @for (group of groups(); track group.label) {
+      <div class="nav__group">
+        <span class="nav__group-label">{{ group.label }}</span>
+        @for (item of group.items; track item.label) {
+          <a
+            class="nav__link"
+            [routerLink]="item.path"
+            routerLinkActive="is-active"
+            [routerLinkActiveOptions]="{ exact: !!item.exact }"
+            ariaCurrentWhenActive="page"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              <path [attr.d]="icons[item.icon]" />
+            </svg>
+            <span class="nav__grow">{{ item.label }}</span>
+            @if (item.count) {
+              <span class="nav__count">{{ item.count }}</span>
+            }
+          </a>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="nav__account">
+    @if (menuOpen()) {
+      <button
+        class="nav__scrim"
+        type="button"
+        tabindex="-1"
+        aria-label="Cerrar menú"
+        (click)="closeMenu()"
+      ></button>
+      <div class="nav__menu" role="menu" aria-label="Cuenta">
+        <span class="nav__group-label">Cuenta</span>
+        @for (item of actions(); track item.id) {
+          @if (item.danger) {
+            <span class="nav__rule" role="separator"></span>
+          }
+          <button
+            class="nav__option"
+            [class.nav__option--soon]="item.soon"
+            [class.nav__option--danger]="item.danger"
+            type="button"
+            role="menuitem"
+            [attr.aria-disabled]="item.soon ? 'true' : null"
+            (click)="choose(item, $event)"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              <path [attr.d]="icons[item.icon]" />
+            </svg>
+            <span class="nav__grow">{{ item.label }}</span>
+            @if (item.soon) {
+              <span class="nav__tag">Pronto</span>
+            } @else if (item.kbd) {
+              <kbd>{{ item.kbd }}</kbd>
+            }
+          </button>
+        }
+      </div>
+    }
+    <button
+      #accountButton
+      class="nav__user"
+      [class.is-open]="menuOpen()"
+      type="button"
+      aria-haspopup="menu"
+      [attr.aria-expanded]="menuOpen()"
+      (click)="toggleMenu()"
+    >
+      <span class="nav__avatar shell__avatar" aria-hidden="true">{{ accountInitials() }}</span>
+      <span class="nav__stack">
+        <span class="nav__name">{{ accountName() }}</span>
+        @if (accountDetail()) {
+          <span class="nav__soft">{{ accountDetail() }}</span>
+        }
+      </span>
+      <svg class="nav__chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+        <path [attr.d]="menuOpen() ? icons.chevronUp : icons.chevronsUpDown" />
+      </svg>
+    </button>
+  </div>
+</nav>
+
+<dialog
+  #searchDialog
+  class="search"
+  aria-label="Buscar una sección"
+  (close)="searchOpen.set(false)"
+  (click)="$event.target === $event.currentTarget && closeSearch()"
+>
+  <div class="search__box">
+    <label class="search__field">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+        <path [attr.d]="icons.search" />
+      </svg>
+      <span class="visually-hidden">Buscar una sección</span>
+      <input
+        #searchInput
+        type="search"
+        placeholder="Ir a una sección"
+        autocomplete="off"
+        role="combobox"
+        aria-controls="side-nav-results"
+        aria-expanded="true"
+        [attr.aria-activedescendant]="results().length ? 'side-nav-result-' + highlighted() : null"
+        [value]="query()"
+        (input)="onQuery($event)"
+        (keydown)="onSearchKeydown($event)"
+      />
+      <kbd class="nav__kbd">Esc</kbd>
+    </label>
+    <ul id="side-nav-results" class="search__list" role="listbox" aria-label="Secciones">
+      @for (item of results(); track item.label; let index = $index) {
+        <li
+          [id]="'side-nav-result-' + index"
+          class="search__item"
+          [class.is-active]="index === highlighted()"
+          role="option"
+          [attr.aria-selected]="index === highlighted()"
+          (click)="go(item)"
+          (mouseenter)="highlighted.set(index)"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path [attr.d]="icons[item.icon]" />
+          </svg>
+          <span class="nav__grow">{{ item.label }}</span>
+          @if (item.count) {
+            <span class="nav__count">{{ item.count }}</span>
+          }
+        </li>
+      } @empty {
+        <li class="search__empty">No hay secciones con ese nombre.</li>
+      }
+    </ul>
+  </div>
+</dialog>

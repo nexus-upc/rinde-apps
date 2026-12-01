@@ -1,45 +1,30 @@
-<app-data-table ariaLabel="Listado de gastos">
-  <table class="arc-table">
-    <thead>
-      <tr>
-        <th scope="col">Fecha</th>
-        <th scope="col">Viaje</th>
-        <th scope="col">Conductor</th>
-        <th scope="col">Categoría</th>
-        <th scope="col">Estado</th>
-        <th scope="col" class="arc-table__num">Monto</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (item of expenses(); track item.id) {
-        <tr
-          class="expense-row"
-          tabindex="0"
-          [class.is-selected]="item.id === selectedExpenseId()"
-          [attr.aria-selected]="item.id === selectedExpenseId()"
-          (click)="selectRow(item)"
-          (keydown)="onRowKeydown($event, item)"
+<div class="expense-list" role="listbox" aria-label="Listado de gastos">
+  @for (item of expenses(); track item.id) {
+    <div
+      class="expense-row"
+      role="option"
+      tabindex="0"
+      [class.is-selected]="item.id === selectedExpenseId()"
+      [attr.aria-selected]="item.id === selectedExpenseId()"
+      (click)="selectRow(item)"
+      (keydown)="onRowKeydown($event, item)"
+    >
+      <span class="expense-row__disc" [attr.data-tone]="getStatusTone(item)" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24">
+          <path [attr.d]="categoryIcon(item.category)" />
+        </svg>
+      </span>
+      <span class="expense-row__main">
+        <span class="expense-row__one expense-row__title"
+          >{{ getCategoryLabel(item.category) }} · {{ resolveDriverName(item.driverId) }}</span
         >
-          <td data-label="Fecha" class="expense-row__date">
-            {{ formatExpenseDate(item.expenseDate) }}
-          </td>
-          <td data-label="Viaje" class="expense-row__trip">
-            {{ resolveTripCode(item.tripId) }}
-          </td>
-          <td data-label="Conductor">
-            {{ resolveDriverName(item.driverId) }}
-          </td>
-          <td data-label="Categoría" class="expense-row__nowrap">
-            {{ getCategoryLabel(item.category) }}
-          </td>
-          <td data-label="Estado">
-            <app-status-badge [tone]="getStatusTone(item)" [label]="getStatusLabel(item)" />
-          </td>
-          <td data-label="Monto" class="arc-table__num expense-row__nowrap">
-            {{ formatExpenseAmount(item.amount, item.currency) }}
-          </td>
-        </tr>
-      }
-    </tbody>
-  </table>
-</app-data-table>
+        <span class="expense-row__one expense-row__meta"
+          >{{ resolveTripCode(item.tripId) }} · {{ formatExpenseDate(item.expenseDate) }} ·
+          {{ item.evidence ? 'con comprobante' : 'sin comprobante' }} ·
+          {{ getStatusLabel(item) }}</span
+        >
+      </span>
+      <span class="expense-row__amount">{{ formatExpenseAmount(item.amount, item.currency) }}</span>
+    </div>
+  }
+</div>

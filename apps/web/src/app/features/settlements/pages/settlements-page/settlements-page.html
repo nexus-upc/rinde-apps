@@ -1,144 +1,172 @@
 <section class="settlements-page" aria-labelledby="settlements-title">
-  <app-page-header
-    title="Liquidaciones y anticipos"
-    titleId="settlements-title"
-    description="Registro de anticipos previos al viaje, balance de gastos aprobados, cierre y exportación CSV."
-  >
-    <div class="settlements-page__header-actions">
-      @if (store.tripId()) {
-        <a uiButton variant="secondary" [routerLink]="['/expenses', store.tripId()]">
-          Ver gastos del viaje
-        </a>
-        <a uiButton variant="secondary" [routerLink]="['/trips', store.tripId()]">
-          Detalle del viaje
-        </a>
-      }
+  <header class="settlements-head">
+    <div class="settlements-head__title">
+      <h1 id="settlements-title">Liquidaciones</h1>
+      <span>{{ pendingCount() }} por cerrar</span>
     </div>
-  </app-page-header>
-
-  <section class="trip-selector-card" aria-label="Selección de viaje">
-    <div class="trip-selector-card__controls">
-      <div class="field">
-        <label class="field__label" for="settlement-trip-select">Seleccionar viaje</label>
-        <select
-          id="settlement-trip-select"
-          class="field__select"
-          [ngModel]="store.tripId()"
-          (ngModelChange)="selectTripFromList($event)"
-        >
-          <option value="">-- Elige un viaje --</option>
-          @for (trip of store.trips(); track trip.id) {
-            <option [value]="trip.id">
-              {{ trip.code }} · {{ trip.origin }} → {{ trip.destination }} ({{
-                tripStatusLabel(trip.status)
-              }})
-            </option>
-          }
-        </select>
-      </div>
-
-      <div class="field">
-        <label class="field__label" for="settlement-trip-id-input">O consultar por ID de viaje</label>
-        <div class="trip-id-search">
-          <input
-            id="settlement-trip-id-input"
-            type="text"
-            class="field__input mono"
-            placeholder="UUID del viaje"
-            [ngModel]="inputTripId()"
-            (ngModelChange)="inputTripId.set($event)"
-            (keyup.enter)="searchByTripId()"
-          />
-          <button
-            uiButton
-            variant="primary"
-            type="button"
-            [disabled]="!inputTripId().trim() || store.state() === 'loading'"
-            (click)="searchByTripId()"
-          >
-            Consultar
-          </button>
-        </div>
-      </div>
+    <div class="segmented" role="radiogroup" aria-label="Estado de la liquidación">
+      <button
+        class="segmented__item"
+        type="button"
+        role="radio"
+        [attr.aria-checked]="group() === 'pending'"
+        (click)="setGroup('pending')"
+      >
+        Por cerrar
+      </button>
+      <button
+        class="segmented__item"
+        type="button"
+        role="radio"
+        [attr.aria-checked]="group() === 'closed'"
+        (click)="setGroup('closed')"
+      >
+        Cerradas
+      </button>
+      <button
+        class="segmented__item"
+        type="button"
+        role="radio"
+        [attr.aria-checked]="group() === 'all'"
+        (click)="setGroup('all')"
+      >
+        Todas
+      </button>
     </div>
+  </header>
 
-    @if (store.tripsAction.error(); as tripsError) {
-      <p class="form-alert" role="alert">{{ tripsError }}</p>
-    }
-  </section>
-
-  @switch (store.state()) {
-    @case ('loading') {
-      <app-state-panel
-        title="Cargando anticipos y liquidación"
-        message="Consultando los desembolsos, comprobantes pendientes y balance del viaje..."
-      />
-    }
-    @case ('error') {
-      <app-state-panel
-        [error]="true"
-        title="Error al consultar la liquidación del viaje"
-        [message]="store.error()"
-        actionLabel="Reintentar"
-        (action)="retryTrip()"
-      />
-    }
-    @case ('ready') {
-      @if (store.showPendingExpensesBanner()) {
-        <div class="alert-banner alert-banner--warning" role="alert">
-          <div class="alert-banner__text">
-            <strong>Gastos pendientes de revisión:</strong>
-            Existen {{ store.pendingExpenseCount() }} gasto(s) en estado Registrado o Pendiente de
-            soporte. Apruébalos u obsérvalos antes de cerrar la liquidación.
-          </div>
-          <a uiButton variant="secondary" [routerLink]="['/expenses', store.tripId()]">
-            Revisar gastos
-          </a>
-        </div>
-      }
-
-      @if (store.settlement(); as settlement) {
-        <app-settlement-summary
-          [settlement]="settlement"
-          [busy]="store.settlementActionBusy()"
-          [recalculating]="store.recalculateAction.pending()"
-          [exporting]="store.exportAction.pending()"
-          [actionError]="store.settlementActionError()"
-          (recalculate)="store.recalculateSettlement()"
-          (requestClose)="store.openCloseModal()"
-          (exportCsv)="store.exportCsv()"
-        />
-      } @else {
-        <section class="settlement-pending-card" aria-label="Estado de liquidación">
-          <h2>Liquidación aún no generada</h2>
-          <p>
-            {{ store.settlementNotFoundMessage() || 'No existe liquidación para este viaje.' }}
-            La liquidación se genera automáticamente cuando el viaje finaliza su ruta.
-          </p>
-        </section>
-      }
-
-      <div class="advances-grid">
-        <app-advance-form
-          [pending]="store.registerAdvanceAction.pending()"
-          [error]="store.registerAdvanceAction.error()"
-          [tripStatus]="store.selectedTrip()?.status ?? null"
-          [resetCounter]="store.advanceResetCounter()"
-          (submitted)="store.registerAdvance($event)"
-        />
-
-        <app-advance-list [advances]="store.advances()" />
-      </div>
-    }
-    @default {
-      <div class="idle-card">
-        <p>
-          Selecciona un viaje o ingresa su identificador para gestionar sus anticipos y revisar su
-          liquidación.
-        </p>
-      </div>
-    }
+  @if (store.tripsAction.error(); as tripsError) {
+    <p class="form-alert" role="alert">{{ tripsError }}</p>
   }
+
+  <div class="settlements-grid">
+    <section class="settlements-list" aria-label="Viajes y sus liquidaciones">
+      @for (trip of visible(); track trip.id) {
+        <button
+          type="button"
+          class="settlements-row"
+          [class.is-selected]="trip.id === store.tripId()"
+          [attr.aria-pressed]="trip.id === store.tripId()"
+          (click)="select(trip)"
+        >
+          <span class="settlements-row__main">
+            <span class="settlements-row__one settlements-row__title">{{ route_(trip) }}</span>
+            <span class="settlements-row__one settlements-row__meta"
+              >{{ trip.code }} · {{ day(trip) }}</span
+            >
+          </span>
+          <span class="settlements-row__end" [attr.data-status]="trip.status">
+            @if (trip.status === 'SETTLED') {
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+            }
+            {{ rowEnd(trip) }}
+          </span>
+        </button>
+      } @empty {
+        <p class="settlements-list__empty">
+          {{
+            group() === 'pending'
+              ? 'No hay viajes terminados por liquidar.'
+              : group() === 'closed'
+                ? 'Aún no hay liquidaciones cerradas.'
+                : 'Aún no hay viajes registrados.'
+          }}
+        </p>
+      }
+    </section>
+
+    <section class="settlements-detail" aria-label="Liquidación y anticipos del viaje">
+      @switch (store.state()) {
+        @case ('loading') {
+          <app-state-panel
+            title="Cargando la liquidación"
+            message="Consultando los anticipos, los gastos pendientes y el balance del viaje."
+          />
+        }
+        @case ('error') {
+          <app-state-panel
+            [error]="true"
+            title="Error al consultar la liquidación del viaje"
+            [message]="store.error()"
+            actionLabel="Reintentar"
+            (action)="retryTrip()"
+          />
+        }
+        @case ('ready') {
+          <div class="settlements-detail__head">
+            <div class="settlements-detail__titles">
+              @if (store.selectedTrip(); as trip) {
+                <span
+                  >{{ trip.code }} · {{ tripStatusLabel(trip.status) }} · sale {{ day(trip) }}</span
+                >
+                <h2>{{ route_(trip) }}</h2>
+              } @else {
+                <h2>Viaje seleccionado</h2>
+              }
+            </div>
+            <div class="settlements-detail__links">
+              <a class="text-link" [routerLink]="['/expenses', store.tripId()]">Ver gastos</a>
+              <a class="text-link" [routerLink]="['/trips', store.tripId()]">Ver viaje</a>
+            </div>
+          </div>
+
+          @if (store.showPendingExpensesBanner()) {
+            <div class="alert-banner alert-banner--warning" role="alert">
+              <div class="alert-banner__text">
+                <strong>Gastos pendientes de revisión:</strong>
+                Existen {{ store.pendingExpenseCount() }} gasto(s) en estado Registrado o Pendiente
+                de soporte. Apruébalos u obsérvalos antes de cerrar la liquidación.
+              </div>
+              <a uiButton variant="white" [routerLink]="['/expenses', store.tripId()]">
+                Revisar gastos
+              </a>
+            </div>
+          }
+
+          @if (store.settlement(); as settlement) {
+            <app-settlement-summary
+              [settlement]="settlement"
+              [busy]="store.settlementActionBusy()"
+              [recalculating]="store.recalculateAction.pending()"
+              [exporting]="store.exportAction.pending()"
+              [actionError]="store.settlementActionError()"
+              (recalculate)="store.recalculateSettlement()"
+              (requestClose)="store.openCloseModal()"
+              (exportCsv)="store.exportCsv()"
+            />
+          } @else {
+            <div class="settlements-detail__pending">
+              <strong>Liquidación aún no generada</strong>
+              <span>
+                {{ store.settlementNotFoundMessage() || 'No existe liquidación para este viaje.' }}
+                La liquidación se genera automáticamente cuando el viaje finaliza su ruta.
+              </span>
+            </div>
+          }
+
+          <div class="advances-grid">
+            <app-advance-form
+              [pending]="store.registerAdvanceAction.pending()"
+              [error]="store.registerAdvanceAction.error()"
+              [tripStatus]="store.selectedTrip()?.status ?? null"
+              [resetCounter]="store.advanceResetCounter()"
+              (submitted)="store.registerAdvance($event)"
+            />
+
+            <app-advance-list [advances]="store.advances()" />
+          </div>
+        }
+        @default {
+          <div class="settlements-detail__idle">
+            <strong>Elige un viaje</strong>
+            <span>Su liquidación y sus anticipos aparecen aquí.</span>
+          </div>
+        }
+      }
+    </section>
+  </div>
 
   <app-settlement-close-modal
     [open]="store.confirmCloseOpen()"

@@ -3,7 +3,14 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { problemMessage } from '@core/http/problem-message';
 import { EMPTY, catchError, forkJoin, of, switchMap } from 'rxjs';
 import { HomeApi } from '../data-access/home-api';
-import { DashboardMetrics, TripSummary, WeekDay } from '../models/home.models';
+import {
+  DashboardMetrics,
+  MaintenanceAlert,
+  OpenIncident,
+  TripLocation,
+  TripSummary,
+  WeekDay,
+} from '../models/home.models';
 
 const DAY_LABELS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 const PENDING = new Set(['SCHEDULED', 'ASSIGNED']);
@@ -38,6 +45,9 @@ export class HomeStore {
   private readonly tripsState = signal<readonly TripSummary[]>([]);
   private readonly platesState = signal<ReadonlyMap<string, string>>(new Map());
   private readonly driversState = signal<ReadonlyMap<string, string>>(new Map());
+  private readonly locationsState = signal<readonly TripLocation[] | null>(null);
+  private readonly alertsState = signal<readonly MaintenanceAlert[]>([]);
+  private readonly incidentsState = signal<readonly OpenIncident[]>([]);
   private readonly todayState = signal(new Date());
   private readonly periodFromState = signal(isoDay(firstOfMonth(new Date())));
   private readonly periodToState = signal(isoDay(new Date()));
@@ -53,6 +63,23 @@ export class HomeStore {
   readonly metrics = this.metricsData.asReadonly();
 
   readonly today = computed(() => isoDay(this.todayState()));
+  /** Null cuando Trip no respondió la consulta de ubicaciones; el mapa lo avisa. */
+  readonly locations = this.locationsState.asReadonly();
+  readonly located = computed(() =>
+    (this.locationsState() ?? []).filter(
+      (item) => item.latitude !== null && item.longitude !== null,
+    ),
+  );
+  readonly notShared = computed(() =>
+    (this.locationsState() ?? []).filter((item) => item.latitude === null),
+  );
+  /** Vencidas primero; las próximas solo si no hay vencidas. */
+  readonly maintenance = computed(() => {
+    const alerts = this.alertsState();
+    const overdue = alerts.filter((item) => item.state === 'OVERDUE');
+    return overdue.length ? overdue : alerts.filter((item) => item.state === 'DUE_SOON');
+  });
+  readonly incidents = this.incidentsState.asReadonly();
   readonly inRoute = computed(() => this.tripsState().filter((trip) => trip.status === 'IN_ROUTE'));
   /** Salidas pendientes desde hoy, la más próxima primero. */
   readonly upcoming = computed(() =>
@@ -112,7 +139,13 @@ export class HomeStore {
   });
 
   constructor() {
-    toObservable(computed(() => ({ from: this.periodFromState(), to: this.periodToState(), _r: this.refreshTrigger() })))
+    toObservable(
+      computed(() => ({
+        from: this.periodFromState(),
+        to: this.periodToState(),
+        _r: this.refreshTrigger(),
+      })),
+    )
       .pipe(
         switchMap(({ from, to }) => {
           this.metricsLoadState.set('loading');
@@ -149,6 +182,18 @@ export class HomeStore {
     return plate && driver ? `${plate}, ${driver}` : 'Unidad y conductor asignados';
   }
 
+  plate(vehicleId: string | null): string | null {
+    return vehicleId ? (this.platesState().get(vehicleId) ?? null) : null;
+  }
+
+  driverName(driverId: string | null): string | null {
+    return driverId ? (this.driversState().get(driverId) ?? null) : null;
+  }
+
+  tripById(tripId: string): TripSummary | null {
+    return this.tripsState().find((trip) => trip.id === tripId) ?? null;
+  }
+
   load(): void {
     this.loadState.set('loading');
     this.todayState.set(new Date());
@@ -157,10 +202,16 @@ export class HomeStore {
       trips: this.api.trips(),
       vehicles: this.api.vehicles().pipe(catchError(() => of([]))),
       drivers: this.api.drivers().pipe(catchError(() => of([]))),
+      locations: this.api.latestLocations().pipe(catchError(() => of(null))),
+      alerts: this.api.maintenanceAlerts().pipe(catchError(() => of([]))),
+      incidents: this.api.openIncidents().pipe(catchError(() => of([]))),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ trips, vehicles, drivers }) => {
+        next: ({ trips, vehicles, drivers, locations, alerts, incidents }) => {
+          this.locationsState.set(locations);
+          this.alertsState.set(alerts);
+          this.incidentsState.set(incidents);
           this.platesState.set(new Map(vehicles.map((item) => [item.id, item.plateNumber])));
           this.driversState.set(new Map(drivers.map((item) => [item.id, item.fullName])));
           this.tripsState.set(trips);

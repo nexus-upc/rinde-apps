@@ -10,11 +10,7 @@
 }
 
 .fleet__nav {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border-bottom: 1px solid var(--arc-border);
-  padding-bottom: 8px;
+  align-self: flex-start;
 }
 
 .nav-tab {
