@@ -1,0 +1,109 @@
+@if (overview(); as data) {
+  <div class="overview">
+    <section class="tiles" aria-label="Resumen de la plataforma">
+      <article class="tile tile--ink">
+        <span class="tile__label">Empresas activas</span>
+        <span class="tile__value">{{ activeCompanies(data) }}</span>
+        <span class="tile__note"
+          >{{ data.identity.companyUsers }} usuarios · {{ data.identity.suspendedCompanies }}
+          suspendidas</span
+        >
+      </article>
+      <article class="tile">
+        <span class="tile__label">{{ collectedLabel() }}</span>
+        <span class="tile__value">{{ collectedValue() }}</span>
+        <span class="tile__note">{{ collectedNote() }}</span>
+      </article>
+      <article class="tile tile--wait">
+        <span class="tile__label">Suscripciones pendientes</span>
+        <span class="tile__value">{{ data.billing.pendingSubscriptions }}</span>
+        <span class="tile__note"
+          >Esperan su primer pago · de {{ data.billing.subscriptions }} suscripciones</span
+        >
+      </article>
+      <article class="tile">
+        <span class="tile__label">Planes publicados</span>
+        <span class="tile__value"
+          >{{ data.billing.activePlans }} <span class="tile__of">de {{ data.billing.plans }}</span></span
+        >
+        <span class="tile__note"
+          >Retirados del catálogo: {{ data.billing.plans - data.billing.activePlans }}</span
+        >
+      </article>
+    </section>
+
+    <div class="grid">
+      <section class="panel" aria-labelledby="overview-billing">
+        <div class="panel__head">
+          <h2 id="overview-billing">Cobros por mes</h2>
+          <span class="panel__meta">Soles · últimos 6 meses · pagos simulados</span>
+        </div>
+        @if (monthlyError(); as error) {
+          <div class="panel__state" role="alert">
+            <p>{{ error }}</p>
+            <button uiButton variant="secondary" type="button" (click)="retryMonthly.emit()">
+              Reintentar
+            </button>
+          </div>
+        } @else if (monthly().length) {
+          <div class="chart" role="img" [attr.aria-label]="chartLabel()">
+            @for (month of monthly(); track month.month; let last = $last) {
+              <div class="chart__col">
+                <span class="chart__value">{{ plain(month.confirmedAmount) }}</span>
+                <span class="chart__track">
+                  <span
+                    class="chart__bar"
+                    [class.chart__bar--current]="last"
+                    [style.height.%]="heightOf(month.confirmedAmount)"
+                  ></span>
+                </span>
+                <span class="chart__label">{{ shortMonth(month.month) }}</span>
+              </div>
+            }
+          </div>
+        } @else if (monthlyPending()) {
+          <p class="panel__state" role="status">Cargando cobros por mes...</p>
+        }
+        <p class="panel__foot">
+          Total confirmado de prueba desde el inicio: {{ currency(data.billing.confirmedAmount) }}
+          ({{ data.billing.confirmedPayments }} pagos)
+        </p>
+      </section>
+
+      <section class="panel" aria-labelledby="overview-attention">
+        <div class="panel__head">
+          <h2 id="overview-attention">Empresas que piden atención</h2>
+        </div>
+        @if (attentionError(); as error) {
+          <div class="panel__state" role="alert">
+            <p>{{ error }}</p>
+            <button uiButton variant="secondary" type="button" (click)="retryAttention.emit()">
+              Reintentar
+            </button>
+          </div>
+        } @else if (attention().length) {
+          <ul class="attention" aria-label="Empresas que piden atención">
+            @for (row of attention(); track row.tenantId) {
+              <li class="attention__row">
+                <span class="attention__name">
+                  <span class="attention__company">{{ row.companyName }}</span>
+                  <span class="attention__plan">{{ row.planName }}</span>
+                </span>
+                <span
+                  class="attention__state"
+                  [class.attention__state--danger]="isGrace(row)"
+                  [class.attention__state--wait]="!isGrace(row)"
+                  >{{ attentionText(row) }}</span
+                >
+              </li>
+            }
+          </ul>
+        } @else if (attentionPending()) {
+          <p class="panel__state" role="status">Cargando empresas...</p>
+        } @else {
+          <p class="panel__state">Ninguna empresa necesita atención por ahora.</p>
+        }
+      </section>
+    </div>
+  </div>
+}

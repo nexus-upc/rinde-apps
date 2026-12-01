@@ -1,12 +1,5 @@
-<section
-  class="mailbox-page"
-  [class.is-open]="store.selected()"
-  [attr.aria-busy]="store.request.pending() || store.opening.pending() || null"
->
-  <app-page-header
-    title="Buzón de demostración"
-    description="Verificación, invitaciones y recuperación de acceso."
-  >
+<section class="mailbox-page" [attr.aria-busy]="store.request.pending() || store.opening.pending() || null">
+  <app-page-header title="Buzón de demostración" [count]="countLabel()">
     @if (mode.mailboxEnabled()) {
       <button
         uiButton
@@ -32,10 +25,16 @@
       (action)="mode.load()"
     />
   } @else {
-    <p class="mailbox-notice">
-      Solo el operador de Rinde puede leer estos mensajes. Los enlaces del destinatario se abren en
-      otra pestaña, sin cambiar tu sesión.
-    </p>
+    <div class="mailbox-notice" role="note">
+      <svg class="mailbox-notice__icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+        <rect width="18" height="11" x="3" y="11" rx="2" />
+        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+      </svg>
+      <span>
+        Solo el operador de Rinde puede leer estos mensajes. Los enlaces del destinatario se abren en
+        otra pestaña, sin cambiar tu sesión.
+      </span>
+    </div>
     <form class="mailbox-filters" (ngSubmit)="filter()">
       <div class="field">
         <label class="field__label" for="mail-search">Destinatario o empresa</label
@@ -79,7 +78,7 @@
       />
     } @else if (store.ready()) {
       @if (store.messages().length) {
-        <div class="mailbox-layout" [class.is-open]="store.selected()">
+        <div class="mailbox-layout">
           <div class="mailbox-list">
             <app-demo-mail-list
               [messages]="store.messages()"

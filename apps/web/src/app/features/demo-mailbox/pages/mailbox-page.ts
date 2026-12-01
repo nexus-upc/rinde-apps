@@ -2,6 +2,7 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   inject,
   Injector,
@@ -30,6 +31,11 @@ export class MailboxPage {
   protected readonly store = inject(MailboxStore);
   protected readonly searchText = signal('');
   protected readonly purpose = signal<MailPurpose | ''>('');
+  protected readonly countLabel = computed(() => {
+    const total = this.store.pagination().total;
+    if (!this.store.ready() || !total) return '';
+    return total === 1 ? '1 correo' : `${total} correos`;
+  });
   private readonly injector = inject(Injector);
   private trigger: HTMLButtonElement | null = null;
   constructor() {

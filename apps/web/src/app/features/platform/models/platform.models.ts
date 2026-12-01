@@ -80,3 +80,24 @@ export interface CreatePlan {
   readonly unitLimit: number;
   readonly reason: string;
 }
+
+export interface PlatformOverview {
+  readonly identity: IdentityOverview;
+  readonly billing: BillingOverview;
+}
+
+export interface MonthlyCollection {
+  readonly month: string;
+  readonly confirmedPayments: number;
+  readonly confirmedAmount: number;
+}
+
+export type AttentionReason = 'GRACE_PERIOD' | 'EXPIRING' | 'PENDING_PAYMENT';
+
+export interface AttentionRow {
+  readonly tenantId: string;
+  readonly companyName: string;
+  readonly planName: string;
+  readonly reason: AttentionReason;
+  readonly expiresAt: string | null;
+}

@@ -7,49 +7,32 @@ import { DemoMailDetail, MAIL_STATE_LABELS } from '../models/mailbox.models';
   imports: [AutoFocus, UiButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<article class="mail-detail">
-    <button class="text-link mail-detail__back" type="button" (click)="close.emit()">
-      Volver a los mensajes
-    </button>
-    <header>
-      <h2 appAutoFocus tabindex="-1">{{ mail().message.subject }}</h2>
-      <p>{{ mail().message.companyName }}</p>
-      <span class="mail-detail__state">{{ states[mail().message.state] }}</span>
-    </header>
-    <dl>
-      <div>
-        <dt>De</dt>
-        <dd>Rinde, modo demostración</dd>
+    <div class="mail-detail__head">
+      <div class="mail-detail__heading">
+        <h2 appAutoFocus tabindex="-1">{{ mail().message.subject }}</h2>
+        <p class="mail-detail__meta">Para {{ mail().message.recipient }}</p>
       </div>
-      <div>
-        <dt>Para</dt>
-        <dd>{{ mail().message.recipient }}</dd>
-      </div>
-      <div>
-        <dt>Creado</dt>
-        <dd>{{ date(mail().message.createdAt) }}</dd>
-      </div>
-      <div>
-        <dt>El enlace vence</dt>
-        <dd>{{ date(mail().message.expiresAt) }}</dd>
-      </div>
-    </dl>
-    <div class="mail-detail__body">
-      <p>{{ greeting() }}</p>
+      <button class="text-link mail-detail__back" type="button" (click)="close.emit()">
+        Volver a los mensajes
+      </button>
+    </div>
+    <div class="mail-detail__card">
+      <p class="mail-detail__greeting">{{ greeting() }}</p>
       @switch (mail().message.purpose) {
         @case ('EMAIL_VERIFICATION') {
-          <p>
+          <p class="mail-detail__text">
             La cuenta de {{ mail().message.companyName }} está preparada. Confirma el correo para
             activar el acceso a tu empresa.
           </p>
         }
         @case ('INVITATION') {
-          <p>
+          <p class="mail-detail__text">
             Te han invitado a formar parte de {{ mail().message.companyName }}. Crea tu contraseña
             para aceptar la invitación e iniciar sesión.
           </p>
         }
         @case ('PASSWORD_RESET') {
-          <p>
+          <p class="mail-detail__text">
             Recibimos una solicitud para crear una contraseña nueva en
             {{ mail().message.companyName }}. Si no la solicitaste, puedes ignorar este mensaje.
           </p>
@@ -70,6 +53,24 @@ import { DemoMailDetail, MAIL_STATE_LABELS } from '../models/mailbox.models';
       } @else {
         <p class="mail-detail__notice" role="status">{{ unavailable() }}</p>
       }
+      <dl class="mail-detail__rows">
+        <div>
+          <dt>De</dt>
+          <dd>Rinde, modo demostración</dd>
+        </div>
+        <div>
+          <dt>Creado</dt>
+          <dd>{{ date(mail().message.createdAt) }}</dd>
+        </div>
+        <div>
+          <dt>El enlace vence</dt>
+          <dd>{{ date(mail().message.expiresAt) }}</dd>
+        </div>
+        <div>
+          <dt>Estado</dt>
+          <dd>{{ states[mail().message.state] }}</dd>
+        </div>
+      </dl>
     </div>
     <p class="mail-detail__footer">
       Mensaje de demostración guardado en Rinde. No se ha enviado a un servicio de correo externo.
