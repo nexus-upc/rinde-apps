@@ -1,3 +1,21 @@
+:host {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.arc-table {
+  font-size: 13px;
+
+  thead th {
+    padding: 8px 8px;
+  }
+
+  tbody td {
+    padding: 12px 8px;
+  }
+}
+
 .expense-row {
   cursor: pointer;
   transition: background-color var(--arc-dur-fast) var(--arc-ease-out);
@@ -33,6 +51,12 @@
 }
 
 @media (max-width: 768px) {
+  .arc-table {
+    tbody td {
+      padding: 0;
+    }
+  }
+
   .expense-row.is-selected {
     box-shadow: 0 0 0 2px var(--arc-fill);
   }

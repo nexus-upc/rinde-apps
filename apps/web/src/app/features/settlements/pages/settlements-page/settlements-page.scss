@@ -1,7 +1,13 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
 .settlements-page {
   display: flex;
   flex-direction: column;
   gap: 20px;
+  min-width: 0;
 
   &__header-actions {
     display: flex;
@@ -21,7 +27,7 @@
 
   &__controls {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
     gap: 16px;
     align-items: end;
   }
@@ -29,8 +35,14 @@
 
 .trip-id-search {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   align-items: center;
+
+  .field__input {
+    flex: 1 1 180px;
+    min-width: 0;
+  }
 }
 
 .mono {
@@ -49,13 +61,18 @@
   font-size: 14px;
 
   &--warning {
-    border: 1px solid #fde68a;
-    background: #fffbeb;
-    color: #92400e;
+    border: 1px solid color-mix(in srgb, var(--arc-wait) 28%, var(--arc-border));
+    background: var(--arc-wait-bg);
+    color: var(--arc-ink);
+
+    strong {
+      color: var(--arc-wait);
+    }
   }
 
   &__text {
     max-width: 72ch;
+    min-width: 0;
   }
 }
 
@@ -84,12 +101,12 @@
 
 .advances-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   align-items: start;
 
   @media (min-width: 960px) {
-    grid-template-columns: 380px 1fr;
+    grid-template-columns: 380px minmax(0, 1fr);
   }
 }
 
@@ -101,4 +118,27 @@
   text-align: center;
   color: var(--arc-muted);
   font-size: 14px;
+}
+
+@media (max-width: 640px) {
+  .settlements-page__header-actions {
+    width: 100%;
+
+    a {
+      flex: 1 1 100%;
+    }
+  }
+
+  .trip-selector-card,
+  .settlement-pending-card {
+    padding: 16px;
+  }
+
+  .trip-id-search button {
+    width: 100%;
+  }
+
+  .idle-card {
+    padding: 32px 16px;
+  }
 }
