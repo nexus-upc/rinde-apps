@@ -1,6 +1,9 @@
 // Tokens de Rinde: paleta piedra del lienzo de diseño (tinta #1c1917 y grises cálidos), con la
 // estructura y el movimiento de Arcadia. Los componentes solo usan estas variables.
 :root {
+  // Tarjetas del motor de Arcadia: sin borde propio sobre fondo claro.
+  --arc-card-border: transparent;
+  --arc-bad-on-ink: #fda29b;
   --arc-font-brand: var(--arc-font-sans);
   --arc-font-sans:
     'DM Sans Variable', 'DM Sans', 'Geist Variable', ui-sans-serif, system-ui, -apple-system,

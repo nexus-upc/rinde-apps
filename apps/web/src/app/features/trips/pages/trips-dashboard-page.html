@@ -11,9 +11,10 @@
       }
     </div>
     <button
+      #createButton
       class="trips__action arc-tap"
       type="button"
-      [disabled]="store.state() === 'loading' || showForm()"
+      [disabled]="store.state() === 'loading'"
       (click)="showForm.set(true)"
     >
       <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
@@ -100,14 +101,21 @@
     </label>
   </div>
 
-  @if (showForm()) {
+  <app-arc-morph
+    label="Programar viaje"
+    [origin]="createButton"
+    place="centre"
+    [maxWidth]="600"
+    [open]="showForm()"
+    (openChange)="showForm.set($event)"
+  >
     <app-trip-form
       [busy]="store.busy()"
       [error]="store.actionError()"
       (submitted)="createTrip($event)"
       (cancelled)="showForm.set(false)"
     />
-  }
+  </app-arc-morph>
 
   @switch (store.state()) {
     @case ('loading') {

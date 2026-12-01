@@ -535,3 +535,22 @@
 .ui-morph__close svg {
   display: block;
 }
+
+/* Barra fina y clara; en el teléfono no se ve. */
+.ui-morph__card,
+.ui-morph__body,
+.ui-morph__content {
+  scrollbar-color: color-mix(in srgb, var(--arc-ink) 18%, transparent) transparent;
+  scrollbar-width: thin;
+}
+.ui-morph__card::-webkit-scrollbar-button,
+.ui-morph__body::-webkit-scrollbar-button {
+  display: none;
+}
+@media (max-width: 640px) {
+  .ui-morph__card,
+  .ui-morph__body,
+  .ui-morph__content {
+    scrollbar-width: none;
+  }
+}

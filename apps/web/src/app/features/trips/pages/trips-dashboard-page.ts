@@ -1,3 +1,4 @@
+import { ArcMorph } from '@shared/ui/arc-morph/arc-morph';
 import { TripPeekService } from '@core/navigation/trip-peek.service';
 import {
   ChangeDetectionStrategy,
@@ -28,7 +29,7 @@ const monthOnly = new Intl.DateTimeFormat('es-PE', { month: 'long' });
 @Component({
   selector: 'app-trips-dashboard-page',
   providers: [TripsDashboardStore],
-  imports: [StatePanel, TripList, TripForm],
+  imports: [ArcMorph, StatePanel, TripList, TripForm],
   templateUrl: './trips-dashboard-page.html',
   styleUrl: './trips-dashboard-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

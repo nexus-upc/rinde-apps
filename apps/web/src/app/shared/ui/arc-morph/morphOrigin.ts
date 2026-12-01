@@ -195,7 +195,8 @@ export function createOriginAppearance() {
     );
     label.classList.add(...worn);
     for (const attr of Array.from(from.attributes))
-      if (attr.name.startsWith('data-v-')) label.setAttribute(attr.name, '');
+      if (attr.name.startsWith('data-v-') || attr.name.startsWith('_ngcontent-'))
+        label.setAttribute(attr.name, '');
     resetLabelBox(label);
   }
   function matchSizes(from: HTMLElement, label: HTMLElement) {
