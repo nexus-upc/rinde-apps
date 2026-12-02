@@ -11,7 +11,8 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import type { Map as MapLibreMap, Marker } from 'maplibre-gl';
+import type { GeoJSONSource, Map as MapLibreMap, Marker } from 'maplibre-gl';
+import { RoadPath, loadRoadPath } from '@shared/geo/road-route';
 
 /** Camión que el mapa dibuja: posición, placa y si es el viaje elegido. */
 export interface MapTruck {
@@ -22,10 +23,12 @@ export interface MapTruck {
   readonly alert: boolean;
 }
 
-/** Ruta de un viaje: origen y destino como [longitud, latitud]. */
+/** Ruta de un viaje: origen y destino como [longitud, latitud] y los nombres de las ciudades. */
 export interface MapRoute {
   readonly from: readonly [number, number];
   readonly to: readonly [number, number];
+  readonly origin?: string;
+  readonly destination?: string;
 }
 
 /** Estilo claro y gratuito de OpenFreeMap, sin clave. */
@@ -71,6 +74,8 @@ export class TruckMap {
   readonly selected = input<string | null>(null);
   /** Línea de origen a destino; sin camiones, el mapa se encuadra en ella. */
   readonly route = input<MapRoute | null>(null);
+  /** Rutas de varios viajes, como las de los camiones en ruta del panel. */
+  readonly routes = input<readonly MapRoute[]>([]);
   readonly pick = output<string>();
 
   protected readonly ready = signal(false);
@@ -88,8 +93,9 @@ export class TruckMap {
       const trucks = this.trucks();
       const selected = this.selected();
       const route = this.route();
+      const routes = route ? [route] : this.routes();
       if (!this.ready()) return;
-      this.drawRoute(route);
+      void this.drawRoutes(routes);
       this.draw(trucks, selected);
     });
   }
@@ -132,41 +138,80 @@ export class TruckMap {
   }
 
   private routeMarkers: Marker[] = [];
+  private routeDraw = 0;
 
-  /** Traza la ruta como línea y marca origen y destino; encuadra la ruta si no hay camiones. */
-  private drawRoute(route: MapRoute | null): void {
+  /** Traza cada ruta por carretera (o en línea recta si no está guardada) y marca sus extremos. */
+  private async drawRoutes(routes: readonly MapRoute[]): Promise<void> {
     const map = this.map;
     if (!map || !this.markerFactory) return;
+    const draw = ++this.routeDraw;
+    const paths = await Promise.all(
+      routes.map((route) =>
+        route.origin && route.destination
+          ? loadRoadPath(route.origin, route.destination)
+          : Promise.resolve<RoadPath | null>(null),
+      ),
+    );
+    if (draw !== this.routeDraw || !this.map) return;
     this.routeMarkers.forEach((marker) => marker.remove());
     this.routeMarkers = [];
-    if (map.getLayer('route-line')) map.removeLayer('route-line');
-    if (map.getSource('route')) map.removeSource('route');
-    if (!route) return;
-    map.addSource('route', {
-      type: 'geojson',
-      data: {
-        type: 'Feature',
-        properties: {},
-        geometry: { type: 'LineString', coordinates: [[...route.from], [...route.to]] },
+    const features = routes.map((route, index) => ({
+      type: 'Feature' as const,
+      properties: { road: paths[index] !== null },
+      geometry: {
+        type: 'LineString' as const,
+        coordinates: (paths[index] ?? [route.from, route.to]).map((point) => [point[0], point[1]]),
       },
-    });
-    map.addLayer({
-      id: 'route-line',
-      type: 'line',
-      source: 'route',
-      paint: { 'line-color': '#1c1917', 'line-width': 2, 'line-dasharray': [2, 2] },
-    });
-    this.routeMarkers = [route.from, route.to].map((point, index) => {
+    }));
+    const data = { type: 'FeatureCollection' as const, features };
+    const source = map.getSource('routes') as GeoJSONSource | undefined;
+    if (source) {
+      source.setData(data);
+    } else {
+      map.addSource('routes', { type: 'geojson', data });
+      map.addLayer({
+        id: 'route-casing',
+        type: 'line',
+        source: 'routes',
+        filter: ['==', ['get', 'road'], true],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#ffffff', 'line-width': 7 },
+      });
+      map.addLayer({
+        id: 'route-road',
+        type: 'line',
+        source: 'routes',
+        filter: ['==', ['get', 'road'], true],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#1d4ed8', 'line-width': 4 },
+      });
+      map.addLayer({
+        id: 'route-line',
+        type: 'line',
+        source: 'routes',
+        filter: ['==', ['get', 'road'], false],
+        paint: { 'line-color': '#1c1917', 'line-width': 2, 'line-dasharray': [2, 2] },
+      });
+    }
+    const ends = new Map<string, { point: readonly [number, number]; end: boolean }>();
+    for (const route of routes) {
+      ends.set(route.from.join(','), { point: route.from, end: false });
+      ends.set(route.to.join(','), { point: route.to, end: true });
+    }
+    this.routeMarkers = [...ends.values()].map(({ point, end }) => {
       const element = document.createElement('span');
-      element.className = index === 0 ? 'route-pin' : 'route-pin is-end';
+      element.className = end ? 'route-pin is-end' : 'route-pin';
       return this.markerFactory!(element).setLngLat([point[0], point[1]]).addTo(map);
     });
-    if (!this.trucks().length && !this.fitted) {
+    if (routes.length && !this.trucks().length && !this.fitted) {
       this.fitted = true;
+      const points = features.flatMap((feature) => feature.geometry.coordinates);
+      const lngs = points.map((point) => point[0]!);
+      const lats = points.map((point) => point[1]!);
       map.fitBounds(
         [
-          [Math.min(route.from[0], route.to[0]), Math.min(route.from[1], route.to[1])],
-          [Math.max(route.from[0], route.to[0]), Math.max(route.from[1], route.to[1])],
+          [Math.min(...lngs), Math.min(...lats)],
+          [Math.max(...lngs), Math.max(...lats)],
         ],
         { padding: 48, maxZoom: 8, duration: 0 },
       );

@@ -46,6 +46,7 @@
         <section class="panel__map" aria-label="Mapa de viajes en ruta">
           <app-truck-map
             [trucks]="trucks()"
+            [routes]="routes()"
             [selected]="selected()?.tripId ?? null"
             (pick)="selectedTripId.set($event)"
           />

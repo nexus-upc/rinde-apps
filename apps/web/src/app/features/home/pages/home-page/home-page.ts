@@ -9,7 +9,8 @@ import { filter } from 'rxjs/operators';
 import { TripSummary } from '../../models/home.models';
 import { HomeStore } from '../../state/home.store';
 import { ChartsPeriod, DashboardChartsView } from '../../ui/dashboard-charts/dashboard-charts';
-import { MapTruck, TruckMap } from '@shared/ui/truck-map/truck-map';
+import { cityCoordinates } from '@shared/geo/city-coordinates';
+import { MapRoute, MapTruck, TruckMap } from '@shared/ui/truck-map/truck-map';
 
 const dayFormat = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short' });
 const longFormat = new Intl.DateTimeFormat('es-PE', {
@@ -74,6 +75,15 @@ export class HomePage {
       alert: incidentTrips.has(item.tripId),
     }));
   });
+
+  /** Recorrido de cada viaje en ruta cuyas ciudades se conocen. */
+  protected readonly routes = computed<readonly MapRoute[]>(() =>
+    this.store.inRoute().flatMap((trip) => {
+      const from = cityCoordinates(trip.origin);
+      const to = cityCoordinates(trip.destination);
+      return from && to ? [{ from, to, origin: trip.origin, destination: trip.destination }] : [];
+    }),
+  );
 
   protected readonly inRouteCount = computed(() => {
     const count = this.store.inRoute().length;
