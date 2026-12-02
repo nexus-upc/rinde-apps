@@ -6,9 +6,9 @@ Monorepo de las aplicaciones cliente de RINDE by NEXUS. El backend está en nexu
 
 | Carpeta | Estado | Build |
 |---|---|---|
-| apps/web | Angular 22, versión 0.3.0. Incluye acceso y usuarios, suscripciones, administración de plataforma y buzón de demostración. | npm run build:web desde la raíz. |
-| apps/mobile | Piloto Android Kotlin 0.1.0: acceso, viajes y cambios de estado contra el gateway. Formulario de gastos sujeto a la integración de Expense. | gradlew.bat assembleDebug desde apps/mobile. |
-| apps/landing-page | Espacio reservado para la landing de US01 a US07. El repositorio anterior estaba vacío. | Pendiente de implementación. |
+| apps/web | Angular 22, versión 0.5.0. Acceso y usuarios, viajes, gastos, liquidaciones, incidencias, flota, conductores, panel con mapa de camiones en ruta, suscripciones, administración de plataforma y buzón de demostración. | npm run build:web desde la raíz. |
+| apps/mobile | Aplicación Android del conductor, Kotlin 0.2.0: acceso, viajes, cambios de estado, gastos con comprobante y cola sin conexión, incidencias, ubicación en ruta y perfil. | gradlew.bat assembleDebug desde apps/mobile. |
+| apps/landing-page | Landing de US01 a US07 con solicitud de demostración, versión 0.1.0. | npm run build desde apps/landing-page. |
 
 La reorganización conserva los commits, autores, fechas y el tag histórico v0.1.0 del repositorio web. Los repositorios mobile y landing estaban vacíos al migrarlos. El piloto móvil se agregó después; landing permanece reservada.
 
