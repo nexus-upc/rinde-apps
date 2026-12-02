@@ -6,6 +6,7 @@ import { catchError, forkJoin, of } from 'rxjs';
 import { IncidentApi } from '../data-access/incident-api';
 import {
   Incident,
+  IncidentDriverOption,
   IncidentFilters,
   IncidentStatus,
   IncidentTripOption,
@@ -27,6 +28,7 @@ export class IncidentStore {
   private readonly incidentsState = signal<readonly Incident[]>([]);
   private readonly tripsState = signal<readonly IncidentTripOption[]>([]);
   private readonly vehiclesState = signal<readonly IncidentVehicleOption[]>([]);
+  private readonly driversState = signal<readonly IncidentDriverOption[]>([]);
   private readonly loadState = signal<'loading' | 'ready' | 'error'>('loading');
   private readonly statusFilterState = signal<IncidentStatus | ''>('');
   private readonly tripIdFilterState = signal('');
@@ -37,6 +39,7 @@ export class IncidentStore {
   readonly incidents = this.incidentsState.asReadonly();
   readonly trips = this.tripsState.asReadonly();
   readonly vehicles = this.vehiclesState.asReadonly();
+  readonly drivers = this.driversState.asReadonly();
   readonly state = this.loadState.asReadonly();
   readonly error = this.listAction.error;
   readonly statusFilter = this.statusFilterState.asReadonly();
@@ -53,7 +56,16 @@ export class IncidentStore {
   readonly tripLabels = computed(() => {
     const map: Record<string, string> = {};
     for (const trip of this.tripsState()) {
-      map[trip.id] = `${trip.code} · ${trip.origin} → ${trip.destination}`;
+      map[trip.id] = `${trip.code} · ${trip.origin} a ${trip.destination}`;
+    }
+    return map;
+  });
+
+  /** Nombre por userId del conductor; el reporte guarda el userId, no el nombre. */
+  readonly driverNames = computed(() => {
+    const map: Record<string, string> = {};
+    for (const driver of this.driversState()) {
+      if (driver.userId) map[driver.userId] = driver.fullName;
     }
     return map;
   });
@@ -80,11 +92,13 @@ export class IncidentStore {
     forkJoin({
       trips: this.api.getTrips().pipe(catchError(() => of<IncidentTripOption[]>([]))),
       vehicles: this.api.getVehicles().pipe(catchError(() => of<IncidentVehicleOption[]>([]))),
+      drivers: this.api.getDrivers().pipe(catchError(() => of<IncidentDriverOption[]>([]))),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(({ trips, vehicles }) => {
+      .subscribe(({ trips, vehicles, drivers }) => {
         this.tripsState.set(trips);
         this.vehiclesState.set(vehicles);
+        this.driversState.set(drivers);
       });
 
     this.loadIncidents();

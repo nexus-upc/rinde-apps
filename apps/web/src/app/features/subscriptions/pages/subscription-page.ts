@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { PageHeader } from '@shared/ui/page-header/page-header';
 import { StatePanel } from '@shared/ui/state-panel/state-panel';
 import { UiButton } from '@shared/ui/ui-button/ui-button';
 import { SubscriptionStore } from '../state/subscription.store';
@@ -10,7 +9,7 @@ import { SubscriptionSummary } from '../ui/subscription-summary/subscription-sum
 @Component({
   selector: 'app-subscription-page',
   providers: [SubscriptionStore],
-  imports: [PageHeader, StatePanel, UiButton, SubscriptionSummary, PlanSelector, CheckoutReview],
+  imports: [StatePanel, UiButton, SubscriptionSummary, PlanSelector, CheckoutReview],
   templateUrl: './subscription-page.html',
   styleUrl: './subscription-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,0 +1,20 @@
+// Va dentro de su tarjeta (app-ui-morph): campos uno debajo del otro y acciones al pie, a la derecha.
+:host {
+  display: block;
+}
+
+.trip-advance-form {
+  display: grid;
+  gap: 20px;
+}
+
+.trip-advance-form__grid {
+  display: grid;
+  gap: 16px;
+}
+
+.trip-advance-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

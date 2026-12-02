@@ -1,88 +1,158 @@
-<div class="expense-review-page">
-  <app-page-header
-    title="Revisión y Resumen de Gastos"
-    description="Auditoría, aprobación, observación y resumen por estado de comprobantes del viaje."
-  >
-    <div class="header-actions">
-      @if (store.tripId()) {
-        <a
-          uiButton
-          variant="secondary"
-          [routerLink]="['/settlements']"
-          [queryParams]="{ tripId: store.tripId() }"
-        >
-          Ver liquidación
-        </a>
-      }
-      <button uiButton variant="secondary" type="button" (click)="goBack()">
-        Volver a Viajes
-      </button>
-    </div>
-  </app-page-header>
+<div class="expenses-inbox">
+  <header class="inbox-head">
+    <h1>Gastos</h1>
+    @if (store.headerBadgeLabel()) {
+      <span>{{ store.headerBadgeLabel() }}</span>
+    }
+  </header>
 
-  <section class="trip-search-bar">
-    <label for="trip-search-input" class="search-label">ID del Viaje:</label>
-    <div class="search-input-group">
-      <input
-        id="trip-search-input"
-        type="text"
-        class="search-input"
-        placeholder="Ejemplo: 3fa85f64-5717-4562-b3fc-2c963f66afa6"
-        [ngModel]="inputTripId()"
-        (ngModelChange)="inputTripId.set($event)"
-        (keyup.enter)="searchTrip()"
-      />
-      <button
-        uiButton
-        variant="primary"
-        type="button"
-        [disabled]="!inputTripId().trim() || store.state() === 'loading'"
-        (click)="searchTrip()"
-      >
-        Buscar Gastos
-      </button>
+  <div class="inbox-toolbar" role="group" aria-label="Filtros de gastos">
+    <div class="segmented" role="radiogroup" aria-label="Estado del gasto">
+      @for (option of quickStatuses; track option.value) {
+        <button
+          class="segmented__item"
+          type="button"
+          role="radio"
+          [attr.aria-checked]="store.statusFilter() === option.value"
+          (click)="onStatusValue(option.value)"
+        >
+          {{ option.label }}
+        </button>
+      }
     </div>
-  </section>
+
+    <span class="inbox-toolbar__spacer"></span>
+
+    <label class="inbox-pick">
+      <span class="inbox-pick__label">Viaje</span>
+      <select [value]="store.tripIdFilter()" (change)="onTripChange($event)">
+        <option value="" [selected]="store.tripIdFilter() === ''">Todos</option>
+        @if (store.tripIdFilter() && !store.tripLabelsById()[store.tripIdFilter()]) {
+          <option [value]="store.tripIdFilter()" selected>Viaje seleccionado</option>
+        }
+        @for (trip of store.trips(); track trip.id) {
+          <option [value]="trip.id" [selected]="trip.id === store.tripIdFilter()">
+            {{ store.tripLabelsById()[trip.id] }}
+          </option>
+        }
+      </select>
+    </label>
+
+    <label class="inbox-pick">
+      <span class="inbox-pick__label">Conductor</span>
+      <select [value]="store.driverIdFilter()" (change)="onDriverChange($event)">
+        <option value="" [selected]="store.driverIdFilter() === ''">Todos</option>
+        @for (driver of store.selectableDrivers(); track driver.id) {
+          <option [value]="driver.userId" [selected]="driver.userId === store.driverIdFilter()">
+            {{ driver.fullName }}
+          </option>
+        }
+      </select>
+    </label>
+
+    <label class="inbox-pick">
+      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM16 2v4M8 2v4M3 10h18"
+        />
+      </svg>
+      <span class="visually-hidden">Período</span>
+      <select [value]="period()" (change)="onPeriodChange($event)">
+        @for (option of periods; track option.value) {
+          <option [value]="option.value" [selected]="option.value === period()">
+            {{ option.label }}
+          </option>
+        }
+        @if (period() === 'custom') {
+          <option value="custom" selected>Fechas elegidas</option>
+        }
+      </select>
+    </label>
+
+    @if (store.hasActiveFilters()) {
+      <button class="text-link inbox-toolbar__clear" type="button" (click)="onClearFilters()">
+        Limpiar
+      </button>
+    }
+  </div>
+
+  @if (store.tripSummary(); as summary) {
+    <app-expense-trip-summary [summary]="summary" />
+  }
 
   @if (store.state() === 'loading') {
-    <app-state-panel
-      title="Cargando comprobantes"
-      message="Obteniendo la lista de gastos registrados para el viaje..."
-    />
+    <section class="inbox-loading" role="status" aria-live="polite">
+      <div class="inbox-loading__skeleton" aria-hidden="true">
+        <span class="inbox-loading__bar inbox-loading__bar--wide"></span>
+        <span class="inbox-loading__bar"></span>
+        <span class="inbox-loading__bar inbox-loading__bar--short"></span>
+      </div>
+      <h2>Cargando gastos de la empresa</h2>
+      <p>Obteniendo gastos y comprobantes adjuntos.</p>
+    </section>
   } @else if (store.state() === 'error') {
     <app-state-panel
-      [error]="true"
-      title="Error al consultar gastos"
+      title="No pudimos cargar la bandeja"
       [message]="store.error()"
       actionLabel="Reintentar"
+      [error]="true"
       (action)="retry()"
-    />
-  } @else if (store.state() === 'ready') {
-    <app-expense-trip-summary [summary]="store.tripSummary()" />
-
-    <section class="table-section">
-      <app-expense-table
-        [expenses]="store.expenses()"
-        [busy]="store.busy()"
-        (reviewExpense)="onReviewExpense($event)"
-        (quickApprove)="onQuickApprove($event)"
-      />
-    </section>
+    >
+      !
+    </app-state-panel>
+  } @else if (store.expenses().length === 0) {
+    <app-state-panel
+      title="Sin gastos para estos filtros"
+      message="Ningún gasto coincide con el estado, viaje, conductor o fechas elegidas. Limpia los filtros para ver toda la bandeja."
+      [actionLabel]="store.hasActiveFilters() ? 'Limpiar filtros' : ''"
+      (action)="onClearFilters()"
+    >
+      0
+    </app-state-panel>
   } @else {
-    <div class="idle-placeholder">
-      <p>Ingresa el identificador de un viaje para comenzar la revisión de comprobantes.</p>
+    <div class="inbox-grid">
+      <section class="inbox-grid__list" aria-label="Listado y paginación de gastos">
+        <app-expense-table
+          [expenses]="store.expenses()"
+          [selectedExpenseId]="store.selectedExpense()?.id ?? null"
+          [tripCodes]="store.tripCodesById()"
+          [driverNames]="store.driverNamesByUserId()"
+          (expenseSelected)="onSelectExpense($event)"
+        />
+
+        <app-pagination
+          ariaLabel="Paginación de gastos"
+          [page]="store.page()"
+          [size]="store.size()"
+          [totalItems]="store.totalItems()"
+          [disabled]="store.busy()"
+          (pageChange)="onPageChange($event)"
+        />
+      </section>
+
+      <app-expense-detail-panel
+        [expense]="store.selectedExpense()"
+        [tripCode]="selectedTripCode()"
+        [driverName]="selectedDriverName()"
+        [evidenceUrl]="store.evidenceUrl()"
+        [evidenceState]="store.evidenceState()"
+        [busy]="store.busy()"
+        [actionError]="store.actionError()"
+        (approveRequested)="onRequestApprove($event)"
+        (observeRequested)="onObserve($event)"
+      />
     </div>
   }
 
-  <app-expense-review-modal
-    [expense]="store.selectedExpense()"
-    [busy]="store.busy()"
-    [actionError]="store.actionError()"
-    [evidenceUrl]="store.evidenceUrl()"
-    [evidenceState]="store.evidenceState()"
-    (closeModal)="onCloseModal()"
-    (approve)="onApprove($event)"
-    (observe)="onObserve($event)"
-    (clearError)="store.clearActionError()"
+  <app-confirm-dialog
+    [open]="pendingApproval() !== null"
+    title="Aprobar gasto seleccionado"
+    [message]="approveDialogMessage()"
+    confirmLabel="Confirmar aprobación"
+    cancelLabel="Cancelar"
+    [pending]="store.busy()"
+    [error]="store.actionError() || null"
+    (confirmed)="onConfirmApprove()"
+    (cancelled)="onCancelApprove()"
   />
 </div>

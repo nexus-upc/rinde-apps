@@ -6,6 +6,8 @@ import {
   CreateDriverPayload,
   Driver,
   DriverEligibility,
+  DriverTrip,
+  DriverTripLocation,
   DriverUserAccount,
   LinkDriverAccountPayload,
 } from '../models/driver.models';
@@ -20,6 +22,14 @@ export class DriversApi {
     return this.http.get<Driver[]>(`${this.base}/drivers`);
   }
 
+  getTrips(): Observable<DriverTrip[]> {
+    return this.http.get<DriverTrip[]>(`${this.base}/trips`);
+  }
+
+  getLatestLocations(): Observable<DriverTripLocation[]> {
+    return this.http.get<DriverTripLocation[]>(`${this.base}/trips/locations/latest`);
+  }
+
   getDriver(id: string): Observable<Driver> {
     return this.http.get<Driver>(`${this.base}/drivers/${encodeURIComponent(id)}`);
   }
@@ -29,10 +39,7 @@ export class DriversApi {
   }
 
   linkAccount(id: string, payload: LinkDriverAccountPayload): Observable<Driver> {
-    return this.http.put<Driver>(
-      `${this.base}/drivers/${encodeURIComponent(id)}/account`,
-      payload,
-    );
+    return this.http.put<Driver>(`${this.base}/drivers/${encodeURIComponent(id)}/account`, payload);
   }
 
   getEligibility(id: string): Observable<DriverEligibility> {

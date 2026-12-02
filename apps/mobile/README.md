@@ -1,14 +1,14 @@
 # RINDE Mobile
 
-Piloto Android del conductor, versión 0.1.0. Kotlin y Jetpack Compose, con build Gradle independiente. Consume las mismas API del gateway que la web.
+Aplicación Android del conductor, versión 0.2.0. Kotlin y Jetpack Compose, con build Gradle independiente. Consume las mismas API del gateway que la web.
 
 ## Alcance
 
-Permite ingresar con una cuenta DRIVER, consultar sus viajes, abrir el detalle, iniciar un viaje asignado y finalizarlo cuando está en ruta. Los cambios se guardan en el backend y se consultan desde la web al actualizar sus datos.
+Permite ingresar con una cuenta DRIVER, mantener la sesión cifrada con clave del Android Keystore en almacenamiento privado excluido de copias de seguridad, consultar viajes asignados (con respaldo en caché local), abrir el detalle, iniciar un viaje asignado y finalizarlo cuando está en ruta.
 
-Incluye consulta y formulario de gastos en soles, con fecha del dispositivo y clave de idempotencia. En este piloto el gasto se registra sin comprobante y queda pendiente de sustento. La API de Expense debe estar integrada con Trip separado para aceptar los viajes nuevos; un rechazo conserva el formulario y muestra el motivo. No hay datos de operación incrustados en la aplicación.
+Incluye registro de gastos en soles con foto del comprobante (cámara o galería mediante contratos estándar de Android, redimensionada y comprimida a JPEG en almacenamiento privado) y cola local persistente en Room respaldada por WorkManager. Todos los gastos se guardan primero en la cola local con su `idempotencyKey` fija y se sincronizan al recuperar conexión (`POST /api/v1/expenses/sync` y subida multipart en `POST /api/v1/expenses/{expenseId}/evidences`). También permite adjuntar foto a gastos pendientes de sustento y corregir o descartar envíos rechazados. No hay datos de operación incrustados en la aplicación.
 
-La sesión permanece en memoria y sobrevive a la rotación mientras el proceso sigue vivo. No se guardan contraseñas ni tokens en archivos, copias de seguridad o logs. Cerrar el proceso requiere volver a ingresar. Los permisos efectivos se comprueban en el gateway y en los servicios.
+Si la sesión vence, la aplicación solicita volver a ingresar sin borrar la cola local de registros pendientes. Al cerrar sesión manualmente con registros pendientes, solicita confirmación advirtiendo que la cola se conservará para esa cuenta. Los permisos efectivos se comprueban en el gateway y en los servicios.
 
 ## Compilar e instalar
 
@@ -42,6 +42,18 @@ Para probar en un teléfono conectado por USB con depuración autorizada, puede 
 
 El script devuelve 2 si el registro de gasto falla, aunque el ciclo de viajes haya pasado. Revisar results.json para distinguir el recorrido correcto de la integración pendiente. No se presenta ese resultado parcial como una suite completa en verde.
 
+## Notificaciones push con FCM
+
+La aplicación incluye el servicio de Firebase Cloud Messaging, el canal de notificaciones "Asignación de viajes", el registro del dispositivo en el backend y la solicitud no bloqueante del permiso `POST_NOTIFICATIONS` en Android 13 o superior.
+
+El plugin `com.google.gms.google-services` solo se aplica en Gradle cuando existe el archivo local `app/google-services.json`, por lo que `assembleDebug`, `testDebugUnitTest` y `lintDebug` funcionan sin secretos en el repositorio.
+
+Para probar notificaciones reales con FCM en local:
+
+1. Descargar el archivo `google-services.json` del proyecto de Firebase configurado para el paquete `com.nexus.rinde.mobile` (el mismo proyecto usado por `RINDE_FCM_CREDENTIALS_JSON` en `rinde-backend`).
+2. Copiarlo en `apps/mobile/app/google-services.json`. El archivo está ignorado en `.gitignore` y no debe subirse al repositorio.
+3. Compilar e instalar nuevamente en un dispositivo o emulador con Google Play Services.
+
 ## Pendientes
 
-Registro offline y sincronización persistente, captura y subida de comprobantes reales, incidencias, mapa, GPS, consulta de liquidación y actualización automática. El piloto no acredita esas historias como terminadas. El alcance visual está en DESIGN.md.
+Incidencias con foto en la cola sin conexión, detalle de adelanto, saldo y liquidación del viaje, mapa, GPS y actualización automática en tiempo real. El piloto no acredita esas historias como terminadas. El alcance visual está en DESIGN.md.

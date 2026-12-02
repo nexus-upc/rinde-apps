@@ -11,7 +11,7 @@
       <div class="settings__who">
         <span class="settings__disc" aria-hidden="true">{{ initials() }}</span>
         <span class="settings__stack">
-          <strong>{{ profile()?.fullName ?? email() }}</strong>
+          <strong>{{ effectiveFullName() || effectiveEmail() }}</strong>
           <small>{{ roleLabel() }}</small>
         </span>
       </div>
@@ -80,6 +80,30 @@
             liquidaciones en un solo lugar.
           </p>
         </div>
+      } @else if (current() === 'security') {
+        <div class="settings__pane">
+          <app-account-security-section
+            [saving]="store.passwordSaving()"
+            [error]="store.passwordError()"
+            [savedMessage]="store.passwordSaved()"
+            [resetTick]="store.passwordResetTick()"
+            (passwordChangeRequested)="onChangePassword($event)"
+          />
+        </div>
+      } @else if (current() === 'company') {
+        <div class="settings__pane">
+          <app-company-profile-section
+            [canEdit]="canEditCompany()"
+            [company]="store.company()"
+            [loadState]="store.companyLoad()"
+            [loadError]="store.companyLoadError()"
+            [saving]="store.companySaving()"
+            [saveError]="store.companySaveError()"
+            [savedMessage]="store.companySaved()"
+            (saveRequested)="onSaveCompany($event)"
+            (retryRequested)="onRetryCompany()"
+          />
+        </div>
       } @else if (section().soon; as soon) {
         <div class="settings__pane settings__soon">
           <span class="settings__soon-disc" aria-hidden="true">
@@ -95,27 +119,18 @@
           <div class="settings__profile">
             <span class="settings__photo" aria-hidden="true">{{ initials() }}</span>
             <span class="settings__stack">
-              <strong class="settings__name">{{ profile()?.fullName ?? email() }}</strong>
-              <small>{{ email() }}</small>
+              <strong class="settings__name">{{ effectiveFullName() || effectiveEmail() }}</strong>
+              <small>{{ effectiveEmail() }}</small>
             </span>
-            <button class="settings__pill" type="button" disabled>Editar perfil, pronto</button>
           </div>
-          @if (facts().length) {
-            <dl class="settings__facts">
-              @for (fact of facts(); track fact.label) {
-                <div>
-                  <dt>{{ fact.label }}</dt>
-                  <dd>{{ fact.value }}</dd>
-                </div>
-              }
-            </dl>
-          } @else {
-            <p class="settings__note">Cargando tus datos.</p>
-          }
-          <p class="settings__note">
-            El correo es tu usuario de acceso. Para cambiar tu rol o tu correo, habla con quien
-            administra tu empresa.
-          </p>
+          <app-account-profile-section
+            [fullName]="effectiveFullName()"
+            [email]="effectiveEmail()"
+            [saving]="store.profileSaving()"
+            [error]="store.profileError()"
+            [savedMessage]="store.profileSaved()"
+            (saveRequested)="onSaveProfile($event)"
+          />
         </div>
       }
     </div>

@@ -29,7 +29,7 @@
     <div class="summary-card__totals">
       @for (item of summary().approvedTotals; track item.currency) {
         <strong class="summary-card__value">
-          {{ item.amount | currency:item.currency:'symbol':'1.2-2' }}
+          {{ formatTotal(item.amount, item.currency) }}
         </strong>
       }
     </div>

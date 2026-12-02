@@ -30,7 +30,8 @@
         <option value="" disabled>Seleccione un vehículo</option>
         @for (vehicle of vehicles(); track vehicle.id) {
           <option [value]="vehicle.id">
-            {{ vehicle.brand }} {{ vehicle.model }} - Placa: {{ vehicle.plateNumber }} (Capacidad: {{ vehicle.payloadCapacityKg }} kg)
+            {{ vehicle.brand }} {{ vehicle.model }} - Placa: {{ vehicle.plateNumber }} (Capacidad:
+            {{ vehicle.payloadCapacityKg }} kg)
           </option>
         }
       </select>
@@ -48,7 +49,8 @@
         <option value="" disabled>Seleccione un conductor</option>
         @for (driver of drivers(); track driver.id) {
           <option [value]="driver.id">
-            {{ driver.fullName }} - Licencia: {{ driver.licenseNumber }} (Cat. {{ driver.licenseCategory }})
+            {{ driver.fullName }} - Licencia: {{ driver.licenseNumber }} (Cat.
+            {{ driver.licenseCategory }})
           </option>
         }
       </select>
@@ -66,7 +68,8 @@
           <span>Confirmar asignación con mantenimiento vencido</span>
         </label>
         <p class="checkbox-hint">
-          Marque esta casilla si la unidad tiene mantenimiento vencido y cuenta con la autorización requerida.
+          Marque esta casilla si la unidad tiene mantenimiento vencido y cuenta con la autorización
+          requerida.
         </p>
       </div>
     }

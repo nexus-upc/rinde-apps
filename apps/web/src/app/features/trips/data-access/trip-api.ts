@@ -6,8 +6,13 @@ import {
   AssignTripPayload,
   CreateTripPayload,
   DriverSummary,
+  RegisterAdvancePayload,
+  TripAdvance,
   TripAssignmentResponse,
+  TripConsolidatedSummary,
   TripDetail,
+  TripExpense,
+  TripLocation,
   TripFilters,
   TripSummary,
   VehicleSummary,
@@ -29,6 +34,18 @@ export class TripApi {
     return this.http.get<TripDetail>(`${this.base}/trips/${encodeURIComponent(id)}`);
   }
 
+  getTripSummary(tripId: string): Observable<TripConsolidatedSummary> {
+    return this.http.get<TripConsolidatedSummary>(
+      `${this.base}/dashboard/trips/${encodeURIComponent(tripId)}/summary`,
+    );
+  }
+
+  getTripExpenses(tripId: string): Observable<TripExpense[]> {
+    return this.http.get<TripExpense[]>(
+      `${this.base}/trips/${encodeURIComponent(tripId)}/expenses`,
+    );
+  }
+
   createTrip(payload: CreateTripPayload): Observable<TripDetail> {
     return this.http.post<TripDetail>(`${this.base}/trips`, payload);
   }
@@ -44,6 +61,23 @@ export class TripApi {
   assignTrip(id: string, payload: AssignTripPayload): Observable<TripAssignmentResponse> {
     return this.http.put<TripAssignmentResponse>(
       `${this.base}/trips/${encodeURIComponent(id)}/assignment`,
+      payload,
+    );
+  }
+
+  getLatestLocations(): Observable<TripLocation[]> {
+    return this.http.get<TripLocation[]>(`${this.base}/trips/locations/latest`);
+  }
+
+  getTripAdvances(tripId: string): Observable<TripAdvance[]> {
+    return this.http.get<TripAdvance[]>(
+      `${this.base}/trips/${encodeURIComponent(tripId)}/advances`,
+    );
+  }
+
+  registerAdvance(tripId: string, payload: RegisterAdvancePayload): Observable<TripAdvance> {
+    return this.http.post<TripAdvance>(
+      `${this.base}/trips/${encodeURIComponent(tripId)}/advances`,
       payload,
     );
   }

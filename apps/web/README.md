@@ -68,9 +68,7 @@ La explicación y las reglas están en [docs/frontend-architecture.md](docs/fron
 
 ## Estilo
 
-Se usa el estilo Arcadia, tema claro Piedra. Los tokens están en `src/styles/_tokens.scss` con el prefijo `--arc-`, y los componentes solo los usan: ningún color hexadecimal fuera de ese archivo. La fuente es DM Sans Variable, servida desde el paquete `@fontsource-variable/dm-sans` (sin CDN). Los títulos pesan 600 y el resto, 500 como máximo.
-
-Desde 1100 px, el acceso tiene dos columnas, con una vista decorativa del Inicio que no recibe foco y no se monta en pantallas menores. El menú lateral va sobre el mismo fondo que la página (`--arc-bg`), sin línea divisoria, y el rojo `--arc-danger` se reserva para los errores.
+La identidad visual definitiva de la aplicación web está pendiente de definirse, por lo que se retiró la guía anterior (`DESIGN.md`). Por ahora las pantallas priorizan funcionalidad completa, estructura limpia con grid y estados vacío, carga y error. Los tokens base disponibles siguen en `src/styles/_tokens.scss` con el prefijo `--arc-`, sin colores hexadecimales dispersos en los componentes.
 
 ## Suscripción
 
@@ -95,7 +93,7 @@ El dueño ingresa por /platform/sign-in. Tiene un espacio propio para empresas, 
 
 Las acciones de acceso y catálogo piden un motivo. Suspender una empresa impide usar también los tokens que ya tenía abiertos. Restablecer su acceso conserva las restricciones comerciales de la suscripción. Los precios de un plan existente no se editan: se crea otro plan y se retira el anterior, para conservar las condiciones de quienes ya lo contrataron. Los pagos están identificados como simulados.
 
-La funcionalidad platform conserva models, data-access, state, pages y ui. El marco y la navegación de plataforma están separados del marco de empresa. La sesión identifica el ámbito y evita consultar /users/me con una identidad de plataforma. DESIGN.md describe los tokens y patrones Arcadia existentes y su extensión.
+La funcionalidad platform conserva models, data-access, state, pages y ui. El marco y la navegación de plataforma están separados del marco de empresa. La sesión identifica el ámbito y evita consultar /users/me con una identidad de plataforma. Mientras se define la identidad visual definitiva, estas vistas priorizan funcionalidad completa, estructura limpia con grid y estados vacío, carga y error.
 
 ## Buzón de demostración
 
@@ -112,3 +110,12 @@ El backend debe estar levantado con Docker Compose en un proyecto cuyo nombre em
 La prueba lee las credenciales de ese entorno privado sin mostrarlas, crea una empresa de demostración y prepara solo el hash de su token de verificación en la base de prueba. Después ejecuta acceso del dueño, búsqueda, suspensión y restablecimiento, alta de un plan, contratación y pago simulado desde la web de empresa, consulta de registros, auditoría, recuperación de un error inyectado y navegación sin cruce de permisos. Comprueba desbordamiento, controles táctiles y retorno de foco. Los resultados y capturas van a .impeccable/review, ignorado por Git. Las fixtures quedan en ese entorno de revisión.
 
 npm run test:mailbox usa el mismo entorno, con el buzón habilitado en IAM. Recorre registro y verificación, invitación y acceso del conductor y recuperación de contraseña con los enlaces obtenidos del buzón, sin preparar hashes en la base. También comprueba el rechazo a una cuenta de empresa y a una visita anónima, el aislamiento de la pestaña del destinatario y las anchuras móviles de 344, 360 y 390 px.
+
+## Despliegue en Azure Static Web Apps
+
+1. Compilar la aplicación: `npm run build`. La salida queda en `dist/rinde-web/browser`.
+2. Generar la configuración con la URL del gateway: `RINDE_API_BASE_URL=https://<gateway> npm run config:runtime`.
+   En PowerShell: `$env:RINDE_API_BASE_URL = "https://<gateway>"; npm run config:runtime`. Sin la variable, o con una URL que no sea https (salvo localhost o 127.0.0.1), el comando termina con error.
+3. Publicar la carpeta `dist/rinde-web/browser` en Azure Static Web Apps.
+
+`config.json` contiene solo `apiBaseUrl`. Se genera en la carpeta de salida, no se versiona (está en `.gitignore`) y no debe tener secretos. `public/staticwebapp.config.json` viaja con la compilación: define el respaldo de rutas, las cabeceras de seguridad y la política `no-store` de `config.json`.

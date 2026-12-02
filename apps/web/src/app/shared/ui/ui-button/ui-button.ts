@@ -7,7 +7,7 @@ import {
   input,
 } from '@angular/core';
 
-export type UiButtonVariant = 'primary' | 'secondary' | 'ghost';
+export type UiButtonVariant = 'primary' | 'secondary' | 'white' | 'ghost';
 
 /** Botón píldora de Arcadia. Mientras carga conserva su ancho y muestra un aro en lugar del texto. */
 @Component({
@@ -22,6 +22,7 @@ export type UiButtonVariant = 'primary' | 'secondary' | 'ghost';
     class: 'ui-button arc-tap',
     '[class.ui-button--primary]': "variant() === 'primary'",
     '[class.ui-button--secondary]': "variant() === 'secondary'",
+    '[class.ui-button--white]': "variant() === 'white'",
     '[class.ui-button--ghost]': "variant() === 'ghost'",
     '[class.ui-button--block]': 'block()',
     '[class.is-loading]': 'loading()',

@@ -1,283 +1,939 @@
 package com.nexus.rinde.mobile
 
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.*
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.nexus.rinde.mobile.data.Expense
-import com.nexus.rinde.mobile.data.Trip
-import com.nexus.rinde.mobile.state.PilotViewModel
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.UUID
+import com.nexus.rinde.mobile.data.local.QueueItemType
+import com.nexus.rinde.mobile.data.remote.Trip
+import com.nexus.rinde.mobile.location.LocationPermissionFlow
+import com.nexus.rinde.mobile.push.TripNotificationHelper
+import com.nexus.rinde.mobile.ui.auth.AuthViewModel
+import com.nexus.rinde.mobile.ui.auth.SignInScreen
+import com.nexus.rinde.mobile.ui.common.DockItem
+import com.nexus.rinde.mobile.ui.common.NoticeText
+import com.nexus.rinde.mobile.ui.common.RindeDock
+import com.nexus.rinde.mobile.ui.expense.ExpenseFormScreen
+import com.nexus.rinde.mobile.ui.expense.ExpenseFormViewModel
+import com.nexus.rinde.mobile.ui.incident.IncidentFormScreen
+import com.nexus.rinde.mobile.ui.incident.IncidentFormViewModel
+import com.nexus.rinde.mobile.ui.profile.ProfileQueueSummary
+import com.nexus.rinde.mobile.ui.profile.ProfileScreen
+import com.nexus.rinde.mobile.ui.profile.ProfileViewModel
+import com.nexus.rinde.mobile.ui.queue.QueueScreen
+import com.nexus.rinde.mobile.ui.queue.QueueViewModel
+import com.nexus.rinde.mobile.ui.theme.RindeTheme
+import com.nexus.rinde.mobile.ui.trips.TripDetailScreen
+import com.nexus.rinde.mobile.ui.trips.TripsListScreen
+import com.nexus.rinde.mobile.ui.trips.TripsViewModel
+import kotlinx.coroutines.launch
+import java.io.File
+
+private enum class MobileTab {
+    TRIPS,
+    EXPENSE,
+    INCIDENT,
+    QUEUE,
+    PROFILE,
+}
+
+private sealed interface PhotoCaptureTarget {
+    data object ExpenseForm : PhotoCaptureTarget
+    data object IncidentForm : PhotoCaptureTarget
+    data class ExistingExpense(val remoteId: String) : PhotoCaptureTarget
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { RindeTheme { PilotApp() } }
+        setContent {
+            RindeTheme {
+                RindeAppRoot()
+            }
+        }
     }
-}
-
-@Composable
-private fun RindeTheme(content: @Composable () -> Unit) {
-    val scheme = if (isSystemInDarkTheme()) darkColorScheme(
-        primary = Color(0xFFB4C5FF), onPrimary = Color(0xFF002A78),
-        background = Color(0xFF101318), onBackground = Color(0xFFE2E2E9),
-        surface = Color(0xFF101318), onSurface = Color(0xFFE2E2E9),
-        surfaceContainer = Color(0xFF1C2027),
-    ) else lightColorScheme(
-        primary = Color(0xFF1D4ED8), onPrimary = Color.White,
-        background = Color.White, onBackground = Color(0xFF0F172A),
-        surface = Color.White, onSurface = Color(0xFF0F172A),
-        surfaceContainer = Color(0xFFF1F5F9),
-    )
-    MaterialTheme(colorScheme = scheme, content = content)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PilotApp(model: PilotViewModel = viewModel()) {
-    val state by model.state.collectAsStateWithLifecycle()
-    var expenseOpen by rememberSaveable { mutableStateOf(false) }
-    var confirmAction by remember { mutableStateOf("") }
-    val scroll = rememberScrollState()
-    LaunchedEffect(state.expenseSaved, state.signedIn) { expenseOpen = false }
-    LaunchedEffect(state.error) { if (state.error.isNotBlank()) scroll.animateScrollTo(0) }
-    BackHandler(state.trip != null && !state.busy) {
-        if (expenseOpen) expenseOpen = false else model.back()
+private fun RindeAppRoot() {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val container = (context.applicationContext as RindeApplication).container
+    val scope = rememberCoroutineScope()
+
+    var locationDisclosureTrip by remember { mutableStateOf<Trip?>(null) }
+    var pendingLocationTrip by remember { mutableStateOf<Trip?>(null) }
+    var locationRetryFromDetail by remember { mutableStateOf(false) }
+    var hasLocationPermission by remember {
+        mutableStateOf(container.tripLocationController.hasLocationPermission())
     }
+
+    val authModel: AuthViewModel = viewModel(
+        factory = AuthViewModel.Factory(container.sessionRepository),
+    )
+    val tripsModel: TripsViewModel = viewModel(
+        factory = TripsViewModel.Factory(
+            tripRepository = container.tripRepository,
+            expenseRepository = container.expenseRepository,
+            syncEngine = container.syncEngine,
+            onSessionExpired = authModel::onSessionExpired,
+            onTripStarted = { startedTrip ->
+                val granted = container.tripLocationController.hasLocationPermission()
+                hasLocationPermission = granted
+                if (granted) {
+                    container.tripLocationController.startTracking(startedTrip.id, startedTrip.code)
+                } else {
+                    locationRetryFromDetail = false
+                    locationDisclosureTrip = startedTrip
+                }
+            },
+            onTripFinished = { finishedTrip ->
+                container.tripLocationController.stopTracking(finishedTrip.id)
+                val userId = authModel.state.value.session?.userId
+                if (userId != null) {
+                    scope.launch {
+                        container.tripLocationRepository.discardPendingForTrip(userId, finishedTrip.id)
+                    }
+                }
+            },
+            onTripsRefreshed = { trips ->
+                val stoppedTripId = container.tripLocationController.reconcileWithTrips(trips)
+                val userId = authModel.state.value.session?.userId
+                if (stoppedTripId != null && userId != null) {
+                    scope.launch {
+                        container.tripLocationRepository.discardPendingForTrip(userId, stoppedTripId)
+                    }
+                }
+                val activeInRoute = trips.firstOrNull { it.status == "IN_ROUTE" }
+                val locState = container.tripLocationController.state.value
+                val granted = container.tripLocationController.hasLocationPermission()
+                hasLocationPermission = granted
+                if (activeInRoute != null &&
+                    granted &&
+                    !locState.isSharing &&
+                    activeInRoute.id !in locState.permissionDeniedForTripIds
+                ) {
+                    container.tripLocationController.startTracking(activeInRoute.id, activeInRoute.code)
+                }
+            },
+        ),
+    )
+    val formModel: ExpenseFormViewModel = viewModel(
+        factory = ExpenseFormViewModel.Factory(
+            expenseRepository = container.expenseRepository,
+            photoStore = container.photoStore,
+        ),
+    )
+    val incidentFormModel: IncidentFormViewModel = viewModel(
+        factory = IncidentFormViewModel.Factory(
+            incidentRepository = container.incidentRepository,
+            photoStore = container.photoStore,
+        ),
+    )
+    val queueModel: QueueViewModel = viewModel(
+        factory = QueueViewModel.Factory(
+            expenseRepository = container.expenseRepository,
+            syncEngine = container.syncEngine,
+            onSessionExpired = authModel::onSessionExpired,
+            onSyncedCompleted = tripsModel::refreshOpenTripExpenses,
+        ),
+    )
+    val profileModel: ProfileViewModel = viewModel(
+        factory = ProfileViewModel.Factory(
+            profileRepository = container.profileRepository,
+            onSessionExpired = authModel::onSessionExpired,
+        ),
+    )
+
+    val authState by authModel.state.collectAsStateWithLifecycle()
+    val tripsState by tripsModel.state.collectAsStateWithLifecycle()
+    val formState by formModel.state.collectAsStateWithLifecycle()
+    val incidentFormState by incidentFormModel.state.collectAsStateWithLifecycle()
+    val queueState by queueModel.state.collectAsStateWithLifecycle()
+    val profileState by profileModel.state.collectAsStateWithLifecycle()
+    val locationState by container.tripLocationController.state.collectAsStateWithLifecycle()
+    val isOnline by container.networkMonitor.isOnline.collectAsStateWithLifecycle()
+
+    var activeTab by rememberSaveable { mutableStateOf(MobileTab.TRIPS) }
+    var confirmAction by remember { mutableStateOf("") }
+    var confirmSignOutPending by remember { mutableIntStateOf(-1) }
+    var attachTargetExpenseId by remember { mutableStateOf<String?>(null) }
+    var pendingCameraUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var pendingCameraCacheFile by remember { mutableStateOf<File?>(null) }
+    var pendingPhotoTarget by remember { mutableStateOf<PhotoCaptureTarget?>(null) }
+    var requestedNotificationPermissionForUser by rememberSaveable { mutableStateOf<String?>(null) }
+    val scroll = rememberScrollState()
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { _ ->
+        // El permiso es opcional y no bloquea la operación sin conexión
+    }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        val trip = pendingLocationTrip
+        val fromRetry = locationRetryFromDetail
+        pendingLocationTrip = null
+        locationRetryFromDetail = false
+        hasLocationPermission = granted || container.tripLocationController.hasLocationPermission()
+        if (hasLocationPermission && trip != null) {
+            container.tripLocationController.startTracking(trip.id, trip.code)
+        } else if (trip != null) {
+            container.tripLocationController.markPermissionDenied(trip.id)
+            val activity = context as? Activity
+            val canShowRationale = activity != null &&
+                ActivityCompat.shouldShowRequestPermissionRationale(
+                    activity,
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                )
+            if (fromRetry && !canShowRationale) {
+                val appSettings = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.fromParts("package", context.packageName, null)
+                }
+                runCatching { context.startActivity(appSettings) }
+            }
+        }
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                val granted = container.tripLocationController.hasLocationPermission()
+                hasLocationPermission = granted
+                val currentTrip = tripsState.selectedTrip
+                if (granted &&
+                    currentTrip != null &&
+                    currentTrip.status == "IN_ROUTE" &&
+                    !locationState.isSharing &&
+                    currentTrip.id in locationState.permissionDeniedForTripIds
+                ) {
+                    container.tripLocationController.startTracking(currentTrip.id, currentTrip.code)
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val handlePickedImage: (android.net.Uri, String?, File?, PhotoCaptureTarget?) -> Unit =
+        { uri, suggestedName, cacheFile, target ->
+            when (target) {
+                is PhotoCaptureTarget.IncidentForm -> {
+                    incidentFormModel.attachPhotoFromUri(uri, suggestedName, cacheFile)
+                }
+                is PhotoCaptureTarget.ExistingExpense -> {
+                    scope.launch {
+                        try {
+                            val photo = container.photoStore.compressFromUri(uri, suggestedName)
+                            tripsModel.attachPhotoToExistingExpense(target.remoteId, photo)
+                        } catch (_: Exception) {
+                            tripsModel.notifyMessage("No pudimos procesar la foto seleccionada.")
+                        } finally {
+                            container.photoStore.deleteCacheFile(cacheFile)
+                        }
+                    }
+                }
+                PhotoCaptureTarget.ExpenseForm, null -> {
+                    formModel.attachPhotoFromUri(uri, suggestedName, cacheFile)
+                }
+            }
+        }
+
+    val takePictureLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture(),
+    ) { captured ->
+        val uri = pendingCameraUri
+        val cacheFile = pendingCameraCacheFile
+        val target = pendingPhotoTarget
+        pendingCameraUri = null
+        pendingCameraCacheFile = null
+        pendingPhotoTarget = null
+        if (captured && uri != null) {
+            val defaultName = if (target is PhotoCaptureTarget.IncidentForm) {
+                "foto-incidencia.jpg"
+            } else {
+                "foto-comprobante.jpg"
+            }
+            handlePickedImage(uri, defaultName, cacheFile, target)
+        } else {
+            container.photoStore.deleteCacheFile(cacheFile)
+        }
+    }
+
+    val pickGalleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        val target = pendingPhotoTarget
+        pendingPhotoTarget = null
+        if (uri != null) {
+            handlePickedImage(uri, null, null, target)
+        }
+    }
+
+    fun launchCamera(target: PhotoCaptureTarget) {
+        val (file, uri) = container.photoStore.createCameraCaptureTarget()
+        pendingCameraCacheFile = file
+        pendingCameraUri = uri
+        pendingPhotoTarget = target
+        takePictureLauncher.launch(uri)
+    }
+
+    fun launchGallery(target: PhotoCaptureTarget) {
+        pendingPhotoTarget = target
+        pickGalleryLauncher.launch(
+            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+        )
+    }
+
+    LaunchedEffect(authState.session) {
+        val session = authState.session
+        tripsModel.bindSession(session)
+        queueModel.bindSession(session)
+        profileModel.bindSession(session)
+        if (session != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS,
+                ) != PackageManager.PERMISSION_GRANTED &&
+                requestedNotificationPermissionForUser != session.userId
+            ) {
+                requestedNotificationPermissionForUser = session.userId
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            if (isOnline) {
+                queueModel.triggerSync(manual = false)
+            } else {
+                container.pushDeviceRepository.ensurePendingScheduled(session)
+            }
+        } else {
+            container.tripLocationController.stopTracking()
+            locationDisclosureTrip = null
+            pendingLocationTrip = null
+            activeTab = MobileTab.TRIPS
+        }
+    }
+
+    LaunchedEffect(isOnline, authState.session) {
+        if (isOnline && authState.session != null) {
+            queueModel.triggerSync(manual = false)
+            tripsModel.loadTrips()
+            if (profileState.profile == null && !profileState.loading) {
+                profileModel.loadProfile()
+            }
+        }
+    }
+
+    LaunchedEffect(
+        authState.error,
+        tripsState.error,
+        formState.error,
+        incidentFormState.error,
+        queueState.error,
+        profileState.error,
+    ) {
+        if (authState.error.isNotBlank() ||
+            tripsState.error.isNotBlank() ||
+            formState.error.isNotBlank() ||
+            incidentFormState.error.isNotBlank() ||
+            queueState.error.isNotBlank() ||
+            profileState.error.isNotBlank()
+        ) {
+            scroll.animateScrollTo(0)
+        }
+    }
+
+    val canNavigateBack = authState.signedIn && !tripsState.busy && (
+        activeTab != MobileTab.TRIPS || tripsState.selectedTrip != null
+        )
+
+    BackHandler(enabled = canNavigateBack) {
+        when {
+            activeTab != MobileTab.TRIPS -> activeTab = MobileTab.TRIPS
+            tripsState.selectedTrip != null -> tripsModel.backToTrips()
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (!state.signedIn) "Rinde" else state.trip?.code ?: "Mis viajes") },
+                title = {
+                    Text(
+                        style = MaterialTheme.typography.titleLarge,
+                        text = when {
+                            !authState.signedIn -> "Rinde"
+                            activeTab == MobileTab.EXPENSE ->
+                                if (formState.isEditing) "Corregir gasto" else "Registrar gasto"
+                            activeTab == MobileTab.INCIDENT ->
+                                if (incidentFormState.isEditing) "Corregir incidencia" else "Reportar incidencia"
+                            activeTab == MobileTab.QUEUE -> "Cola sin conexión"
+                            activeTab == MobileTab.PROFILE -> "Perfil"
+                            else -> tripsState.selectedTrip?.code ?: "Mis viajes"
+                        },
+                    )
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.White,
+                    scrolledContainerColor = Color.White,
+                ),
                 navigationIcon = {
-                    if (state.trip != null) IconButton(onClick = {
-                        if (expenseOpen) expenseOpen = false else model.back()
-                    }, enabled = !state.busy) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver a mis viajes")
+                    if (canNavigateBack) {
+                        IconButton(
+                            onClick = {
+                                if (activeTab != MobileTab.TRIPS) {
+                                    activeTab = MobileTab.TRIPS
+                                } else {
+                                    tripsModel.backToTrips()
+                                }
+                            },
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver")
+                        }
                     }
                 },
                 actions = {
-                    if (state.signedIn) {
-                        IconButton(onClick = model::refresh, enabled = !state.busy) {
+                    if (authState.signedIn) {
+                        IconButton(
+                            onClick = {
+                                if (activeTab == MobileTab.PROFILE) {
+                                    profileModel.loadProfile()
+                                } else {
+                                    tripsModel.loadTrips()
+                                }
+                                if (isOnline) queueModel.triggerSync(manual = false)
+                            },
+                            enabled = !tripsState.busy && !profileState.loading,
+                        ) {
                             Icon(Icons.Default.Refresh, "Actualizar datos")
                         }
-                        TextButton(onClick = model::signOut) { Text("Salir") }
                     }
                 },
             )
         },
-    ) { insets ->
-        Column(Modifier.fillMaxSize().padding(insets).imePadding()
-            .verticalScroll(scroll).padding(horizontal = 24.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            if (state.error.isNotEmpty()) Notice(state.error, true)
-            if (state.message.isNotEmpty()) Notice(state.message)
-            if (!state.signedIn) {
-                SignIn(state.busy, model::signIn)
-            } else if (state.trip == null) {
-                Text(state.email, style = MaterialTheme.typography.bodyMedium)
-                Text("Tu próxima salida empieza aquí.", style = MaterialTheme.typography.headlineSmall)
-                if (state.trips.isEmpty() && !state.busy) {
-                    Text("Aún no tienes viajes asignados. Cuando operaciones te asigne uno, aparecerá aquí.")
-                    OutlinedButton(onClick = model::refresh) { Text("Actualizar mis viajes") }
+        bottomBar = {
+            if (authState.signedIn) {
+                val tripTabLabel = if (tripsState.selectedTrip != null) "Viaje" else "Viajes"
+                val expenseTabVisible =
+                    tripsState.selectedTrip?.status == "IN_ROUTE" || formState.isEditing
+                val queueTabLabel = if (queueState.pendingCount > 0) {
+                    "Cola (${queueState.pendingCount})"
+                } else {
+                    "Cola"
                 }
-                state.trips.forEach { trip -> TripRow(trip, !state.busy) { model.open(trip.id) } }
+
+                val dockItems = buildList {
+                    add(
+                        DockItem(
+                            label = tripTabLabel,
+                            icon = Icons.Default.Place,
+                            selected = activeTab == MobileTab.TRIPS,
+                            onClick = { activeTab = MobileTab.TRIPS },
+                        ),
+                    )
+                    if (expenseTabVisible) {
+                        add(
+                            DockItem(
+                                label = "Gasto",
+                                icon = Icons.Default.Add,
+                                selected = activeTab == MobileTab.EXPENSE,
+                                onClick = {
+                                    val trip = tripsState.selectedTrip
+                                    if (trip != null && !formState.isEditing) {
+                                        formModel.prepareNew(trip)
+                                    }
+                                    activeTab = MobileTab.EXPENSE
+                                },
+                            ),
+                        )
+                    }
+                    add(
+                        DockItem(
+                            label = queueTabLabel,
+                            icon = Icons.AutoMirrored.Filled.List,
+                            selected = activeTab == MobileTab.QUEUE,
+                            onClick = { activeTab = MobileTab.QUEUE },
+                        ),
+                    )
+                    add(
+                        DockItem(
+                            label = "Perfil",
+                            icon = Icons.Default.Person,
+                            selected = activeTab == MobileTab.PROFILE,
+                            onClick = { activeTab = MobileTab.PROFILE },
+                        ),
+                    )
+                }
+                RindeDock(items = dockItems)
+            }
+        },
+    ) { insets ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(insets)
+                .imePadding()
+                .verticalScroll(scroll)
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            if (authState.restoring ||
+                authState.busy ||
+                tripsState.busy ||
+                queueState.busy ||
+                profileState.loading
+            ) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+            if (!isOnline && authState.signedIn && activeTab == MobileTab.TRIPS) {
+                NoticeText("Sin señal. Los gastos e incidencias nuevas se guardarán en tu cola local.")
+            }
+
+            val topError = authState.error.ifBlank { tripsState.error }
+            if (topError.isNotEmpty()) NoticeText(topError, error = true)
+            val topMessage = authState.notice.ifBlank { tripsState.message }
+            if (topMessage.isNotEmpty() && activeTab == MobileTab.TRIPS) NoticeText(topMessage)
+
+            if (authState.restoring) {
+                Text("Verificando sesión...")
+            } else if (!authState.signedIn) {
+                SignInScreen(
+                    busy = authState.busy,
+                    prefillEmail = authState.prefillEmail,
+                    onSubmit = authModel::signIn,
+                )
             } else {
-                val trip = state.trip!!
-                TripDetail(trip)
-                when (trip.status) {
-                    "ASSIGNED" -> Button(onClick = { confirmAction = "start" },
-                        enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text("Iniciar viaje") }
-                    "IN_ROUTE" -> {
-                        if (!expenseOpen) Button(onClick = { expenseOpen = true },
-                            enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text("Registrar gasto") }
-                        OutlinedButton(onClick = { confirmAction = "finish" },
-                            enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text("Finalizar viaje") }
+                when (activeTab) {
+                    MobileTab.TRIPS -> {
+                        val selectedTrip = tripsState.selectedTrip
+                        if (selectedTrip == null) {
+                            TripsListScreen(
+                                email = authState.session?.email.orEmpty(),
+                                trips = tripsState.trips,
+                                busy = tripsState.busy,
+                                fromCache = tripsState.tripsFromCache,
+                                onRefresh = tripsModel::loadTrips,
+                                onOpenTrip = tripsModel::openTrip,
+                            )
+                        } else {
+                            TripDetailScreen(
+                                trip = selectedTrip,
+                                vehicle = tripsState.vehicle,
+                                loadingFinancials = tripsState.loadingFinancials,
+                                advances = tripsState.advances,
+                                advancesError = tripsState.advancesError,
+                                settlementNotFound = tripsState.settlementNotFound,
+                                settlementError = tripsState.settlementError,
+                                financialSummary = tripsState.financialSummary,
+                                busy = tripsState.busy,
+                                isOnline = isOnline,
+                                expenseError = tripsState.expenseError,
+                                expenses = tripsState.displayExpenses,
+                                tripIncidents = tripsState.tripIncidents,
+                                activeSyncKeys = tripsState.activeSyncKeys,
+                                locationShareStatus = LocationPermissionFlow.statusForTrip(
+                                    trip = selectedTrip,
+                                    state = locationState,
+                                    hasLocationPermission = hasLocationPermission,
+                                ),
+                                onActivateLocation = {
+                                    val granted = container.tripLocationController.hasLocationPermission()
+                                    hasLocationPermission = granted
+                                    if (granted) {
+                                        container.tripLocationController.startTracking(
+                                            selectedTrip.id,
+                                            selectedTrip.code,
+                                        )
+                                    } else {
+                                        locationRetryFromDetail = true
+                                        locationDisclosureTrip = selectedTrip
+                                    }
+                                },
+                                onRequestStatusChange = { confirmAction = it },
+                                onOpenExpenseForm = {
+                                    formModel.prepareNew(selectedTrip)
+                                    activeTab = MobileTab.EXPENSE
+                                },
+                                onOpenIncidentForm = {
+                                    incidentFormModel.prepareNew(selectedTrip)
+                                    activeTab = MobileTab.INCIDENT
+                                },
+                                onAttachPhotoToExpense = { remoteId ->
+                                    attachTargetExpenseId = remoteId
+                                },
+                                onViewEvidence = tripsModel::viewEvidence,
+                            )
+                        }
+                    }
+
+                    MobileTab.EXPENSE -> {
+                        val session = authState.session
+                        ExpenseFormScreen(
+                            state = formState,
+                            isOnline = isOnline,
+                            onCategoryChange = formModel::onCategoryChange,
+                            onAmountChange = formModel::onAmountChange,
+                            onDateChange = formModel::onDateChange,
+                            onTakePhoto = { launchCamera(PhotoCaptureTarget.ExpenseForm) },
+                            onPickGallery = { launchGallery(PhotoCaptureTarget.ExpenseForm) },
+                            onRemovePhoto = formModel::removePhoto,
+                            onSave = {
+                                if (session != null) {
+                                    formModel.save(
+                                        session = session,
+                                        trip = tripsState.selectedTrip,
+                                        isOnline = isOnline,
+                                    ) { feedback, shouldSync ->
+                                        tripsModel.notifyMessage(feedback)
+                                        if (shouldSync) {
+                                            queueModel.triggerSync(manual = false)
+                                        }
+                                        activeTab = if (tripsState.selectedTrip != null) {
+                                            MobileTab.TRIPS
+                                        } else {
+                                            MobileTab.QUEUE
+                                        }
+                                    }
+                                }
+                            },
+                            onCancel = {
+                                formModel.resetForm(tripsState.selectedTrip)
+                                activeTab = if (tripsState.selectedTrip != null) {
+                                    MobileTab.TRIPS
+                                } else {
+                                    MobileTab.QUEUE
+                                }
+                            },
+                        )
+                    }
+
+                    MobileTab.INCIDENT -> {
+                        val session = authState.session
+                        IncidentFormScreen(
+                            state = incidentFormState,
+                            isOnline = isOnline,
+                            onTypeChange = incidentFormModel::onTypeChange,
+                            onDescriptionChange = incidentFormModel::onDescriptionChange,
+                            onTakePhoto = { launchCamera(PhotoCaptureTarget.IncidentForm) },
+                            onPickGallery = { launchGallery(PhotoCaptureTarget.IncidentForm) },
+                            onRemovePhoto = incidentFormModel::removePhoto,
+                            onSave = {
+                                if (session != null) {
+                                    incidentFormModel.save(
+                                        session = session,
+                                        trip = tripsState.selectedTrip,
+                                        isOnline = isOnline,
+                                    ) { feedback, shouldSync ->
+                                        tripsModel.notifyMessage(feedback)
+                                        if (shouldSync) {
+                                            queueModel.triggerSync(manual = false)
+                                        }
+                                        activeTab = if (tripsState.selectedTrip != null) {
+                                            MobileTab.TRIPS
+                                        } else {
+                                            MobileTab.QUEUE
+                                        }
+                                    }
+                                }
+                            },
+                            onCancel = {
+                                incidentFormModel.resetForm(tripsState.selectedTrip)
+                                activeTab = if (tripsState.selectedTrip != null) {
+                                    MobileTab.TRIPS
+                                } else {
+                                    MobileTab.QUEUE
+                                }
+                            },
+                        )
+                    }
+
+                    MobileTab.QUEUE -> {
+                        QueueScreen(
+                            state = queueState,
+                            isOnline = isOnline,
+                            onRetryAll = { queueModel.triggerSync(manual = true) },
+                            onRetrySingle = queueModel::retrySingle,
+                            onEditRejected = { rejectedItem ->
+                                when (rejectedItem.queueType) {
+                                    QueueItemType.INCIDENT -> {
+                                        incidentFormModel.prepareEdit(rejectedItem)
+                                        activeTab = MobileTab.INCIDENT
+                                    }
+                                    QueueItemType.EXPENSE -> {
+                                        formModel.prepareEdit(rejectedItem)
+                                        activeTab = MobileTab.EXPENSE
+                                    }
+                                    QueueItemType.LOCATION -> queueModel.discard(rejectedItem.idempotencyKey)
+                                }
+                            },
+                            onDiscard = queueModel::discard,
+                        )
+                    }
+
+                    MobileTab.PROFILE -> {
+                        val isSyncing = queueState.busy || queueState.activeSyncKeys.isNotEmpty()
+                        ProfileScreen(
+                            profileState = profileState,
+                            queueSummary = ProfileQueueSummary.from(queueState.items, isSyncing),
+                            isOnline = isOnline,
+                            isSyncing = isSyncing,
+                            queueMessage = queueState.message,
+                            queueError = queueState.error,
+                            authBusy = authState.busy,
+                            onRetry = profileModel::loadProfile,
+                            onSendNow = { queueModel.triggerSync(manual = true) },
+                            onOpenNotificationSettings = {
+                                TripNotificationHelper.openChannelSettings(context)
+                            },
+                            onRequestSignOut = {
+                                scope.launch {
+                                    val pending = authModel.pendingCountBeforeSignOut()
+                                    if (pending > 0) {
+                                        confirmSignOutPending = pending
+                                    } else {
+                                        authModel.confirmSignOut()
+                                    }
+                                }
+                            },
+                        )
                     }
                 }
-                if (expenseOpen && trip.status == "IN_ROUTE") ExpenseForm(
-                    trip.id, state.busy,
-                    onCancel = { expenseOpen = false },
-                    onSubmit = model::registerExpense,
-                )
-                Text("Gastos del viaje", style = MaterialTheme.typography.titleLarge)
-                if (state.expenseError.isNotEmpty()) Notice(state.expenseError, true)
-                else if (state.expenses.isEmpty()) Text("Todavía no hay gastos registrados.")
-                else state.expenses.forEach { ExpenseRow(it) }
             }
             Spacer(Modifier.height(16.dp))
         }
     }
+
     if (confirmAction.isNotEmpty()) {
         val starting = confirmAction == "start"
         AlertDialog(
             onDismissRequest = { confirmAction = "" },
             title = { Text(if (starting) "¿Iniciar este viaje?" else "¿Finalizar este viaje?") },
-            text = { Text(if (starting) "Operaciones verá que estás en ruta."
-                else "El viaje quedará finalizado y operaciones podrá revisar la liquidación.") },
-            confirmButton = { TextButton(onClick = {
-                model.changeStatus(confirmAction)
-                confirmAction = ""
-            }) { Text(if (starting) "Iniciar viaje" else "Finalizar viaje") } },
-            dismissButton = { TextButton(onClick = { confirmAction = "" }) { Text("Cancelar") } },
+            text = {
+                Text(
+                    if (starting) {
+                        "Operaciones verá que estás en ruta."
+                    } else {
+                        "El viaje quedará finalizado y operaciones podrá revisar la liquidación."
+                    },
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        tripsModel.changeTripStatus(confirmAction)
+                        confirmAction = ""
+                    },
+                ) {
+                    Text(if (starting) "Iniciar viaje" else "Finalizar viaje")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmAction = "" }) { Text("Cancelar") }
+            },
+        )
+    }
+
+    if (confirmSignOutPending > 0) {
+        AlertDialog(
+            onDismissRequest = { confirmSignOutPending = -1 },
+            title = { Text("Registros pendientes de envío") },
+            text = {
+                Text(
+                    "Tienes $confirmSignOutPending registro(s) pendiente(s) en la cola sin conexión. " +
+                        "Se conservarán guardados en este dispositivo para tu cuenta y se enviarán " +
+                        "cuando vuelvas a ingresar.",
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmSignOutPending = -1
+                        authModel.confirmSignOut()
+                    },
+                ) {
+                    Text("Salir")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmSignOutPending = -1 }) { Text("Cancelar") }
+            },
+        )
+    }
+
+    val pendingAttachId = attachTargetExpenseId
+    if (pendingAttachId != null) {
+        AlertDialog(
+            onDismissRequest = { attachTargetExpenseId = null },
+            title = { Text("Adjuntar comprobante") },
+            text = { Text("Elige cómo agregar la foto del comprobante para este gasto.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        attachTargetExpenseId = null
+                        launchCamera(PhotoCaptureTarget.ExistingExpense(pendingAttachId))
+                    },
+                ) {
+                    Text("Tomar foto")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        attachTargetExpenseId = null
+                        launchGallery(PhotoCaptureTarget.ExistingExpense(pendingAttachId))
+                    },
+                ) {
+                    Text("Elegir de galería")
+                }
+            },
+        )
+    }
+
+    if (tripsState.viewingEvidenceTitle.isNotBlank()) {
+        AlertDialog(
+            onDismissRequest = tripsModel::dismissEvidenceDialog,
+            title = { Text("Comprobante (${tripsState.viewingEvidenceTitle})") },
+            text = {
+                if (tripsState.loadingEvidence) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                        Text("Cargando comprobante...")
+                    }
+                } else {
+                    val bitmap = remember(
+                        tripsState.viewingEvidenceLocalPath,
+                        tripsState.viewingEvidenceBytes,
+                    ) {
+                        val path = tripsState.viewingEvidenceLocalPath
+                        val bytes = tripsState.viewingEvidenceBytes
+                        when {
+                            !path.isNullOrBlank() -> runCatching { BitmapFactory.decodeFile(path) }.getOrNull()
+                            bytes != null -> runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }.getOrNull()
+                            else -> null
+                        }
+                    }
+                    if (bitmap != null) {
+                        Image(
+                            bitmap = bitmap.asImageBitmap(),
+                            contentDescription = "Comprobante del gasto",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 160.dp, max = 360.dp),
+                        )
+                    } else {
+                        Text("El comprobante no es una imagen previsualizable desde el móvil.")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = tripsModel::dismissEvidenceDialog) {
+                    Text("Cerrar")
+                }
+            },
+        )
+    }
+
+    val disclosureTrip = locationDisclosureTrip
+    if (disclosureTrip != null) {
+        AlertDialog(
+            onDismissRequest = {
+                locationDisclosureTrip = null
+                locationRetryFromDetail = false
+                container.tripLocationController.markPermissionDenied(disclosureTrip.id)
+            },
+            title = { Text("Ubicación durante el viaje") },
+            text = { Text(LocationPermissionFlow.DISCLOSURE_MESSAGE) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        locationDisclosureTrip = null
+                        pendingLocationTrip = disclosureTrip
+                        locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                    },
+                ) {
+                    Text("Continuar")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        locationDisclosureTrip = null
+                        locationRetryFromDetail = false
+                        container.tripLocationController.markPermissionDenied(disclosureTrip.id)
+                    },
+                ) {
+                    Text("Ahora no")
+                }
+            },
         )
     }
 }
-
-@Composable
-private fun SignIn(busy: Boolean, onSubmit: (String, String, String) -> Unit) {
-    var email by rememberSaveable { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var server by rememberSaveable { mutableStateOf(if (BuildConfig.DEBUG) "http://10.0.2.2:8000" else "") }
-    var connectionOpen by rememberSaveable { mutableStateOf(false) }
-    Spacer(Modifier.height(24.dp))
-    Text("Tu viaje, a mano.", style = MaterialTheme.typography.headlineLarge)
-    Text("Ingresa con la cuenta de conductor que te asignó tu empresa.")
-    OutlinedTextField(email, { email = it }, label = { Text("Correo electrónico") },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-        singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
-    OutlinedTextField(password, { password = it }, label = { Text("Contraseña") },
-        visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
-    Button(onClick = { onSubmit(server, email, password) },
-        enabled = !busy && email.isNotBlank() && password.isNotBlank(),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Ingresar") }
-    TextButton(onClick = { connectionOpen = !connectionOpen }) { Text("Conexión de prueba") }
-    if (connectionOpen) {
-        OutlinedTextField(server, { server = it }, label = { Text("Servidor de Rinde") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-            singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
-        Text("En un teléfono usa la dirección del servidor de prueba. La dirección inicial corresponde al emulador de esta PC.",
-            style = MaterialTheme.typography.bodySmall)
-    }
-}
-
-@Composable
-private fun TripRow(trip: Trip, enabled: Boolean, onClick: () -> Unit) {
-    OutlinedCard(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(statusLabel(trip.status), style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary)
-            Text("${trip.origin} a ${trip.destination}", style = MaterialTheme.typography.titleLarge)
-            Text("${trip.code} / ${trip.departureDate}", style = MaterialTheme.typography.bodyMedium)
-            Text("Ver mi viaje", style = MaterialTheme.typography.labelLarge)
-        }
-    }
-}
-
-@Composable
-private fun TripDetail(trip: Trip) {
-    Text(statusLabel(trip.status), style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary)
-    Text("${trip.origin} a ${trip.destination}", style = MaterialTheme.typography.headlineMedium)
-    Text("Salida: ${trip.departureDate}", style = MaterialTheme.typography.bodyLarge)
-    if (trip.cargo.isNotBlank()) {
-        Text("Carga", style = MaterialTheme.typography.titleMedium)
-        Text(trip.cargo)
-    }
-    if (trip.weight.isNotBlank()) Text("Peso: ${trip.weight} kg")
-    if (trip.startedAt.isNotBlank()) Text("Inicio: ${localTime(trip.startedAt)}")
-    if (trip.finishedAt.isNotBlank()) Text("Finalización: ${localTime(trip.finishedAt)}")
-}
-
-private val categories = linkedMapOf(
-    "FUEL" to "Combustible", "TOLL" to "Peaje", "FOOD" to "Alimentación",
-    "LODGING" to "Hospedaje", "MAINTENANCE" to "Mantenimiento", "OTHER" to "Otro",
-)
-
-@Composable
-private fun ExpenseForm(tripId: String, busy: Boolean, onCancel: () -> Unit,
-    onSubmit: (String, String, String) -> Unit) {
-    var category by rememberSaveable(tripId) { mutableStateOf("FUEL") }
-    var amount by rememberSaveable(tripId) { mutableStateOf("") }
-    var key by rememberSaveable(tripId) { mutableStateOf(UUID.randomUUID().toString()) }
-    var expanded by remember { mutableStateOf(false) }
-    Text("Nuevo gasto", style = MaterialTheme.typography.titleLarge)
-    Box {
-        OutlinedButton(onClick = { expanded = true }, enabled = !busy,
-            modifier = Modifier.fillMaxWidth()) { Text("Tipo: ${categories[category]}") }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            categories.forEach { (code, label) -> DropdownMenuItem(
-                text = { Text(label) }, onClick = {
-                    if (category != code) key = UUID.randomUUID().toString()
-                    category = code
-                    expanded = false
-                }) }
-        }
-    }
-    OutlinedTextField(amount, {
-        if (amount != it) key = UUID.randomUUID().toString()
-        amount = it
-    }, label = { Text("Monto en soles") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
-    Text("Se guardará con la fecha de hoy y quedará pendiente de adjuntar comprobante.",
-        style = MaterialTheme.typography.bodyMedium)
-    Button(onClick = { onSubmit(category, amount, key) }, enabled = !busy && amount.isNotBlank(),
-        modifier = Modifier.fillMaxWidth()) { Text("Guardar gasto") }
-    TextButton(onClick = onCancel, enabled = !busy) { Text("Cancelar") }
-}
-
-@Composable
-private fun ExpenseRow(expense: Expense) {
-    ListItem(
-        headlineContent = { Text("${expense.currency} ${expense.amount} / ${categories[expense.category] ?: expense.category}") },
-        supportingContent = {
-            Column {
-                Text("${expense.date} / ${statusLabel(expense.status)}")
-                if (expense.reason.isNotBlank()) Text("Motivo: ${expense.reason}")
-            }
-        },
-    )
-}
-
-@Composable
-private fun Notice(text: String, error: Boolean = false) {
-    Text(text, color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-        style = MaterialTheme.typography.bodyLarge,
-        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite })
-}
-
-private fun statusLabel(status: String): String = when (status) {
-    "SCHEDULED" -> "Programado"
-    "ASSIGNED" -> "Asignado"
-    "IN_ROUTE" -> "En ruta"
-    "FINISHED" -> "Finalizado"
-    "SETTLED" -> "Liquidado"
-    "REGISTERED" -> "Registrado"
-    "PENDING_SUPPORT" -> "Pendiente de sustento"
-    "APPROVED" -> "Aprobado"
-    "OBSERVED" -> "Observado"
-    else -> status
-}
-
-private fun localTime(value: String): String = runCatching {
-    DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ZoneId.systemDefault()).format(Instant.parse(value))
-}.getOrDefault(value)

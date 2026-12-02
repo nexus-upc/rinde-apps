@@ -1,0 +1,184 @@
+<div
+  class="ui-morph"
+  [class]="'ui-morph ui-morph--' + anchor()"
+  [class.ui-morph--item]="shape() === 'item'"
+  [class.ui-morph--external]="external()"
+>
+  @if (external()) {
+    <span #seed class="ui-morph__seed" aria-hidden="true"></span>
+  } @else {
+    <button
+      #trigger
+      type="button"
+      class="ui-morph__trigger arc-tap"
+      [class]="'ui-morph__trigger arc-tap is-' + tone() + ' is-' + shape()"
+      [class.is-danger]="danger()"
+      [attr.role]="shape() === 'item' ? 'menuitem' : null"
+      [attr.data-morph-keep]="shape() === 'item' ? '' : null"
+      [attr.aria-label]="shape() === 'button' || shape() === 'item' ? null : label()"
+      [attr.aria-haspopup]="menu() ? 'menu' : 'dialog'"
+      [attr.aria-expanded]="open()"
+      [attr.aria-controls]="id + '-card'"
+      [style.visibility]="rendered() && !revealed() ? 'hidden' : null"
+      (click)="openFromTrigger()"
+    >
+      @if (icon() === 'more') {
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path
+            d="M5 12h.01M12 12h.01M19 12h.01"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.6"
+            stroke-linecap="round"
+          />
+        </svg>
+      } @else {
+        {{ label() }}
+      }
+    </button>
+  }
+
+  @if (rendered()) {
+    <div #layer style="display: contents">
+      <div
+        #scrimEl
+        class="ui-morph__scrim"
+        [class.is-floating]="floating()"
+        aria-hidden="true"
+        (click)="dismiss($event)"
+      ></div>
+      <div
+        #shadowEl
+        class="ui-morph__shadow"
+        [class.is-floating]="floating()"
+        aria-hidden="true"
+      ></div>
+      <div
+        #card
+        [id]="id + '-card'"
+        class="ui-morph__card"
+        [class]="
+          'ui-morph__card is-' +
+          surface() +
+          (floating() && effectivePlace() === 'anchor' ? ' is-from-' + anchor() : '')
+        "
+        [class.is-floating]="floating()"
+        [class.is-right]="effectivePlace() === 'right'"
+        [class.is-full]="effectivePlace() === 'full'"
+        [attr.data-form-scroll]="form() ? '' : null"
+        [attr.data-sheet]="sheet() ? '' : null"
+        [attr.data-reader]="modal() || readingMotion() ? '' : null"
+        [attr.role]="menu() ? null : 'dialog'"
+        [attr.aria-modal]="!menu() && (isolated() || effectivePlace() === 'centre') ? true : null"
+        tabindex="-1"
+        [attr.data-still]="still() ? '' : null"
+        [attr.aria-labelledby]="!menu() && title() ? id + '-title' : null"
+        [attr.aria-label]="!menu() && !title() ? label() : null"
+        (keydown)="onKeydown($event)"
+        (pointerdown)="reopen()"
+      >
+        <span
+          #labelEl
+          class="ui-morph__label"
+          [class]="
+            external()
+              ? 'ui-morph__label is-custom'
+              : 'ui-morph__label is-' + tone() + ' is-' + shape() + (danger() ? ' is-danger' : '')
+          "
+          inert
+          aria-hidden="true"
+        >
+          @if (!external()) {
+            @if (icon() === 'more') {
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <path
+                  d="M5 12h.01M12 12h.01M19 12h.01"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.6"
+                  stroke-linecap="round"
+                />
+              </svg>
+            } @else {
+              {{ label() }}
+            }
+          }
+        </span>
+        <div
+          #body
+          class="ui-morph__body"
+          [class.is-menu]="menu()"
+          [class.is-panel]="panel()"
+          [class.is-sheet]="sheet()"
+          [attr.role]="menu() ? 'menu' : null"
+          [attr.aria-label]="menu() ? label() : null"
+          (click)="onBodyClick($event)"
+        >
+          @if (sheet()) {
+            <span class="ui-morph__grip" aria-hidden="true"></span>
+          }
+          @if (title()) {
+            <header class="ui-morph__head" data-morph-item>
+              <span class="ui-morph__titles">
+                <strong [id]="id + '-title'">{{ title() }}</strong>
+                @if (caption()) {
+                  <span>{{ caption() }}</span>
+                }
+              </span>
+              <button
+                type="button"
+                class="ui-morph__close arc-tap"
+                aria-label="Cerrar"
+                (click)="close()"
+              >
+                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                  <path
+                    d="M4 4l8 8M12 4l-8 8"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </button>
+            </header>
+          }
+          @if (form()) {
+            <form class="ui-morph__form" novalidate (submit)="onSubmit($event)">
+              <div class="ui-morph__content" data-morph-group>
+                <ng-container [ngTemplateOutlet]="content" />
+              </div>
+              <footer class="ui-morph__foot" data-morph-item>
+                @if (hint()) {
+                  <span class="ui-morph__hint">{{ hint() }}</span>
+                }
+                <span class="ui-morph__actions">
+                  @if (!sheet()) {
+                    <button
+                      uiButton
+                      variant="ghost"
+                      type="button"
+                      [disabled]="busy()"
+                      (click)="close()"
+                    >
+                      Cancelar
+                    </button>
+                  }
+                  <button uiButton type="submit" [loading]="busy()" [disabled]="!canSubmit()">
+                    {{ submitLabel() }}
+                  </button>
+                </span>
+              </footer>
+            </form>
+          } @else {
+            <div class="ui-morph__content" data-morph-group>
+              <ng-container [ngTemplateOutlet]="content" />
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>
+
+<ng-template #content><ng-content /></ng-template>

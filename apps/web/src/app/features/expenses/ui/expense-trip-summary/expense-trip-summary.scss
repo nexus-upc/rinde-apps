@@ -1,6 +1,6 @@
 .summary-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 14px;
 }
 
@@ -9,13 +9,12 @@
   flex-direction: column;
   gap: 6px;
   padding: 16px;
-  border: 1px solid var(--arc-border);
   border-radius: var(--arc-radius-row);
-  background: var(--arc-card);
+  background: var(--arc-surface);
 
   &__title {
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 500;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--arc-muted);
@@ -29,18 +28,18 @@
 
   &__value {
     font-size: 24px;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
     color: var(--arc-ink);
   }
 
   &--registered &__value {
-    color: #b45309;
+    color: var(--arc-wait);
   }
 
   &--pending-support &__value {
-    color: #1d4ed8;
+    color: var(--arc-muted);
   }
 
   &--approved &__value {

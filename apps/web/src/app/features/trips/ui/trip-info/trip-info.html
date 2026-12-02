@@ -16,7 +16,9 @@
         <dt>Descripción:</dt>
         <dd>{{ trip().cargoDescription }}</dd>
         <dt>Peso:</dt>
-        <dd>{{ trip().cargoWeightKg !== null ? (trip().cargoWeightKg + ' kg') : 'No especificado' }}</dd>
+        <dd>
+          {{ trip().cargoWeightKg !== null ? trip().cargoWeightKg + ' kg' : 'No especificado' }}
+        </dd>
         <dt>Fecha de salida programada:</dt>
         <dd>{{ trip().departureDate }}</dd>
       </dl>
@@ -43,7 +45,7 @@
             }
           </dd>
           <dt>Fecha de asignación:</dt>
-          <dd>{{ trip().assignedAt | date:'medium' }}</dd>
+          <dd>{{ trip().assignedAt | date: 'medium' }}</dd>
           @if (trip().overdueMaintenanceConfirmedBy) {
             <dt class="alert-label">Mantenimiento vencido:</dt>
             <dd class="alert-value">Confirmado y autorizado</dd>
@@ -60,11 +62,11 @@
         <dl>
           @if (trip().startedAt) {
             <dt>Inicio de viaje:</dt>
-            <dd>{{ trip().startedAt | date:'medium' }}</dd>
+            <dd>{{ trip().startedAt | date: 'medium' }}</dd>
           }
           @if (trip().finishedAt) {
             <dt>Fin de viaje:</dt>
-            <dd>{{ trip().finishedAt | date:'medium' }}</dd>
+            <dd>{{ trip().finishedAt | date: 'medium' }}</dd>
           }
         </dl>
       </div>
@@ -78,7 +80,7 @@
         @for (item of trip().statusChanges; track item.changedAt) {
           <li class="history-item">
             <span class="history-item__badge">{{ item.status }}</span>
-            <span class="history-item__date">{{ item.changedAt | date:'medium' }}</span>
+            <span class="history-item__date">{{ item.changedAt | date: 'medium' }}</span>
             @if (item.reason) {
               <span class="history-item__reason">{{ item.reason }}</span>
             }

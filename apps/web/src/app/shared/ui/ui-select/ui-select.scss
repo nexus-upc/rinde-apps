@@ -1,0 +1,218 @@
+// UiSelect de Arcadia: campo relleno sin marco y lista de papel con borde que sale del campo.
+:host {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.ui-select__field {
+  display: flex;
+  width: 100%;
+  height: 44px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px 0 14px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--arc-surface);
+  color: var(--arc-ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--arc-fill-hover);
+  }
+
+  &:focus-visible,
+  :host(.is-open) & {
+    outline: 0;
+    border-color: var(--arc-ink);
+  }
+
+  &.is-invalid {
+    border-color: var(--arc-danger);
+  }
+
+  &:disabled {
+    color: var(--arc-subtle);
+    cursor: not-allowed;
+  }
+}
+
+.ui-select__value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  .is-placeholder & {
+    color: var(--arc-subtle);
+  }
+}
+
+// El chevrón apunta abajo y gira hacia arriba mientras la lista está abierta.
+.ui-select__caret {
+  flex: none;
+  color: var(--arc-subtle);
+  transform: rotate(90deg);
+  transition: transform 0.26s cubic-bezier(0.33, 1, 0.68, 1);
+
+  :host(.is-open) & {
+    transform: rotate(-90deg);
+  }
+}
+
+.ui-select__scrim {
+  position: fixed;
+  z-index: 998;
+  inset: 0;
+  touch-action: none;
+
+  &.is-sheet {
+    background: color-mix(in srgb, var(--arc-ink) 32%, transparent);
+    transition: opacity 0.2s ease;
+  }
+
+  &.is-sheet.is-closing {
+    opacity: 0;
+  }
+}
+
+.ui-select__panel {
+  position: fixed;
+  z-index: 999;
+  display: flex;
+  max-height: 280px;
+  box-sizing: border-box;
+  flex-direction: column;
+  border: 1px solid var(--arc-border);
+  border-radius: 12px;
+  background: var(--arc-bg);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--arc-ink) 12%, transparent);
+
+  &.is-sheet {
+    right: 0;
+    bottom: 0;
+    left: 0;
+    max-height: min(560px, calc(100dvh - 96px));
+    padding: 32px 24px calc(16px + env(safe-area-inset-bottom, 0px));
+    border: 0;
+    border-radius: 24px 24px 0 0;
+  }
+}
+
+.ui-select__list {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  .is-sheet & {
+    margin: 0 -8px;
+    padding: 0;
+  }
+}
+
+.ui-select__option {
+  display: flex;
+  min-height: 40px;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--arc-ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    outline: 0;
+    background: var(--arc-surface);
+  }
+
+  &.is-selected {
+    background: var(--arc-surface);
+    font-weight: 500;
+  }
+
+  svg {
+    flex: none;
+    color: var(--arc-subtle);
+  }
+
+  .is-sheet & {
+    min-height: 48px;
+    padding: 0 8px;
+    font-size: 16px;
+  }
+}
+
+.ui-select__note {
+  margin-left: auto;
+  color: var(--arc-subtle);
+  font-size: 12px;
+}
+
+.ui-select__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+
+  strong {
+    font-size: 18px;
+    font-weight: 500;
+  }
+}
+
+.ui-select__grip {
+  position: absolute;
+  top: 8px;
+  left: calc(50% - 20px);
+  width: 40px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--arc-border-strong);
+}
+
+.ui-select__close {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--arc-surface);
+  color: var(--arc-ink);
+}
+
+@media (pointer: coarse) {
+  .ui-select__option {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-select__caret,
+  .ui-select__field,
+  .ui-select__scrim {
+    transition: none;
+  }
+}

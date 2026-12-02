@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
@@ -34,6 +36,8 @@ describe('ShellLayout', () => {
       imports: [ShellLayout],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         {
           provide: AuthService,
           useValue: {
@@ -58,16 +62,18 @@ describe('ShellLayout', () => {
   });
 
   it('links the operation sections for administrators and operations managers', () => {
-    for (const path of ['/fleet', '/drivers', '/settlements', '/incidents']) {
+    for (const path of ['/fleet', '/drivers', '/settlements', '/incidents', '/notifications']) {
       expect(link(path), path).not.toBeNull();
     }
-    expect(link('/fleet')?.textContent).toContain('Flota');
+    expect(link('/fleet')?.textContent).toContain('Vehículos');
+    expect(root().textContent).toContain('Por revisar');
 
     session.set({ scope: 'TENANT', email: PROFILE.email, role: 'OPERATIONS_MANAGER' });
     fixture.detectChanges();
 
-    expect(root().textContent).toContain('Operación');
+    expect(root().textContent).toContain('Por cerrar');
     expect(link('/incidents')).not.toBeNull();
+    expect(link('/notifications')).not.toBeNull();
     expect(link('/users')).toBeNull();
   });
 
@@ -75,8 +81,9 @@ describe('ShellLayout', () => {
     session.set({ scope: 'TENANT', email: PROFILE.email, role: 'DRIVER' });
     fixture.detectChanges();
 
-    expect(root().textContent).not.toContain('Operación');
+    expect(root().textContent).not.toContain('Por revisar');
     expect(link('/fleet')).toBeNull();
+    expect(link('/notifications')).toBeNull();
     expect(link('/trips')).not.toBeNull();
   });
 
@@ -99,13 +106,24 @@ describe('ShellLayout', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const dialog = root().querySelector('dialog');
-    expect(dialog?.textContent).toContain('20123456789');
-    expect(dialog?.textContent).toContain('Activa');
+    const dialog = root().querySelector('app-account-settings dialog');
+    expect(dialog?.querySelector('.settings__facts')).toBeNull();
+    expect(dialog?.textContent).toContain('Editar perfil');
+    expect(dialog?.textContent).toContain('ana.rojas@example.test');
 
     button('Seguridad')!.click();
     fixture.detectChanges();
-    expect(dialog?.textContent).toContain('Seguridad llegará pronto');
+    expect(dialog?.textContent).toContain('Cambio de contraseña');
+
+    button('Empresa')!.click();
+    fixture.detectChanges();
+    expect(dialog?.textContent).toContain('Datos de la empresa');
+
+    Array.from(dialog!.querySelectorAll('button'))
+      .find((item) => item.textContent?.includes('Avisos'))!
+      .click();
+    fixture.detectChanges();
+    expect(dialog?.textContent).toContain('Avisos llegará pronto');
 
     Array.from(dialog!.querySelectorAll('button'))
       .find((item) => item.textContent?.includes('Cerrar sesión'))!

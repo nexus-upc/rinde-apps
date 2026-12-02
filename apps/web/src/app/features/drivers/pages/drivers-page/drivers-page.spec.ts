@@ -112,8 +112,8 @@ describe('DriversPage', () => {
     expect(root().textContent).toContain('2 conductores');
     expect(root().textContent).toContain('Luis Quispe Mamani');
     expect(root().textContent).toContain('Jorge Salas Vargas');
-    expect(root().textContent).toContain('Cuenta vinculada');
-    expect(root().textContent).toContain('Sin cuenta de acceso');
+    expect(root().textContent).toContain('Activa');
+    expect(root().textContent).toContain('Sin cuenta');
   });
 
   it('filters out non-active accounts in the DRIVER selector', () => {
@@ -194,7 +194,9 @@ describe('DriversPage', () => {
     req.flush(created, { status: 201, statusText: 'Created' });
     fixture.detectChanges();
 
-    expect(toasts.show).toHaveBeenCalledWith('Conductor Rosa Medina Flores registrado exitosamente.');
+    expect(toasts.show).toHaveBeenCalledWith(
+      'Conductor Rosa Medina Flores registrado exitosamente.',
+    );
     expect(root().querySelector('app-driver-form')).toBeNull();
     expect(root().querySelectorAll('.driver-row').length).toBe(3);
     expect(root().textContent).toContain('Rosa Medina Flores');
@@ -250,26 +252,82 @@ describe('DriversPage', () => {
     fixture.detectChanges();
 
     const viewDetailBtn = root().querySelector('.driver-row button') as HTMLButtonElement;
-    expect(viewDetailBtn.textContent).toContain('Ver Ficha');
+    expect(viewDetailBtn.textContent).toContain('Ver ficha');
     viewDetailBtn.click();
     fixture.detectChanges();
 
+    const month = new Date().toISOString().slice(0, 7);
+    http.expectOne(`${environment.apiBaseUrl}/api/v1/trips`).flush([
+      {
+        id: 'trip-1',
+        code: 'TRP-000014',
+        origin: 'Lima',
+        destination: 'Trujillo',
+        departureDate: `${month}-01`,
+        status: 'IN_ROUTE',
+        driverId: 'drv-01',
+      },
+      {
+        id: 'trip-2',
+        code: 'TRP-000012',
+        origin: 'Lima',
+        destination: 'Chimbote',
+        departureDate: '2026-01-10',
+        status: 'SETTLED',
+        driverId: 'drv-01',
+      },
+      {
+        id: 'trip-3',
+        code: 'TRP-000013',
+        origin: 'Lima',
+        destination: 'Ica',
+        departureDate: `${month}-02`,
+        status: 'SCHEDULED',
+        driverId: 'drv-02',
+      },
+    ]);
+    http.expectOne(`${environment.apiBaseUrl}/api/v1/trips/locations/latest`).flush([]);
     const eligUrl = `${environment.apiBaseUrl}/api/v1/drivers/drv-01/eligibility`;
     const eligReq = http.expectOne(eligUrl);
     eligReq.flush(MOCK_ELIGIBILITY);
     fixture.detectChanges();
 
+    const card = document.querySelector('.ui-morph__card');
     expect(root().querySelector('app-driver-detail-modal')).not.toBeNull();
-    expect(root().textContent).toContain('Ficha de Conductor: Luis Quispe Mamani');
-    expect(root().textContent).toContain('Habilitado para asignar');
-    expect(root().textContent).toContain('Conductor habilitado.');
-    expect(root().textContent).toContain('Cuenta Activa Vinculada');
+    expect(card?.textContent).toContain('Luis Quispe Mamani');
+    expect(card?.textContent).toContain('Puede recibir viajes');
+    expect(card?.textContent).toContain('Ahora en ruta');
+    expect(card?.textContent).toContain('Lima a Trujillo');
+    expect(card?.textContent).toContain('Lima a Chimbote');
+    expect(card?.textContent).not.toContain('Lima a Ica');
+    expect(card?.querySelector('.driver__stats strong')?.textContent?.trim()).toBe('1');
 
-    const closeBtn = root().querySelector('.modal-footer button') as HTMLButtonElement;
+    const closeBtn = document.querySelector('[aria-label="Cerrar ficha"]') as HTMLButtonElement;
+    expect(closeBtn).not.toBeNull();
     closeBtn.click();
     fixture.detectChanges();
+  });
 
-    expect(root().querySelector('.modal-backdrop')).toBeNull();
+  it('filters the list by name or license number from the search box', () => {
+    http.expectOne(DRIVERS_URL).flush(MOCK_DRIVERS);
+    http.expectOne(ACCOUNTS_URL).flush(MOCK_ACCOUNTS);
+    fixture.detectChanges();
+
+    const search = root().querySelector('input[type="search"]') as HTMLInputElement;
+    search.value = 'q87654321';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const rows = root().querySelectorAll('.driver-row');
+    expect(rows.length).toBe(1);
+    expect(root().textContent).toContain('Jorge Salas Vargas');
+
+    search.value = 'nadie';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(root().querySelectorAll('.driver-row').length).toBe(0);
+    expect(root().textContent).toContain('Ningún conductor coincide con la búsqueda');
   });
 
   it('handles load failure with error state panel and retry', () => {

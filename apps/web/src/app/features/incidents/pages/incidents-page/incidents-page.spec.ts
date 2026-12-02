@@ -41,11 +41,20 @@ const MOCK_INCIDENTS: Incident[] = [
   },
 ];
 
+const MOCK_TRIPS = [{ id: 'trip-1', code: 'TRP-000101', origin: 'Lima', destination: 'Ica' }];
+const MOCK_VEHICLES = [{ id: 'veh-1', plateNumber: 'ABC-123', brand: 'Volvo', model: 'FH' }];
+const MOCK_DRIVERS = [{ userId: 'conductor@example.test', fullName: 'Rosa Huamán' }];
+
 describe('IncidentsPage', () => {
   let fixture: ComponentFixture<IncidentsPage>;
   let http: HttpTestingController;
 
   const root = () => fixture.nativeElement as HTMLElement;
+
+  const buttonByText = (text: string, scope: ParentNode = root()) =>
+    Array.from(scope.querySelectorAll('button')).find((b) => b.textContent?.trim() === text);
+
+  const panel = () => root().querySelector('app-incident-detail-panel') as HTMLElement;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -73,90 +82,82 @@ describe('IncidentsPage', () => {
     http.verify();
   });
 
-  function flushInitial(incidents: Incident[] = MOCK_INCIDENTS): void {
-    http.expectOne(`${BASE}/trips`).flush([
-      { id: 'trip-1', code: 'TRP-000101', origin: 'Lima', destination: 'Ica' },
-    ]);
-    http.expectOne(`${BASE}/vehicles`).flush([
-      { id: 'veh-1', plateNumber: 'ABC-123', brand: 'Volvo', model: 'FH' },
-    ]);
+  function flushInitial(
+    incidents: Incident[] = MOCK_INCIDENTS,
+    drivers: { userId: string | null; fullName: string }[] = MOCK_DRIVERS,
+  ): void {
+    http.expectOne(`${BASE}/trips`).flush(MOCK_TRIPS);
+    http.expectOne(`${BASE}/vehicles`).flush(MOCK_VEHICLES);
+    http.expectOne(`${BASE}/drivers`).flush(drivers);
     http.expectOne(`${BASE}/incidents`).flush(incidents);
     fixture.detectChanges();
   }
 
-  it('loads incidents list and renders direct evidenceUrl link', () => {
+  it('loads the list in the "Sin cerrar" mode and selects the first incident automatically', () => {
     fixture.detectChanges();
     flushInitial();
 
     const text = root().textContent ?? '';
     expect(text).toContain('Incidencias');
-    expect(text).toContain('2 incidencias');
-    expect(text).toContain('Falla en neumático posterior derecho');
-    expect(text).toContain('TRP-000101 · Lima → Ica');
-    expect(text).toContain('ABC-123 · Volvo FH');
+    expect(text).toContain('1 abierta · 0 en atención');
+    expect(text).toContain('Falla mecánica');
+    expect(text).toContain('TRP-000101');
+    expect(text).toContain('ABC-123');
+    expect(text).not.toContain('Desvío por mantenimiento');
 
-    const evidenceAnchor = root().querySelector(
-      'a[href="https://cdn.example.com/evidencias/inc-1.jpg"]',
-    );
-    expect(evidenceAnchor).not.toBeNull();
+    // Sin clic previo, el panel muestra la primera incidencia abierta.
+    expect(panel().textContent).toContain('Falla en neumático posterior derecho');
+    expect(panel().querySelector('a[href="https://cdn.example.com/evidencias/inc-1.jpg"]')).not.toBeNull();
   });
 
-  it('filters incidents by status, tripId, and vehicleId', () => {
+  it('resolves the reporter userId into the driver name in the row and the panel', () => {
     fixture.detectChanges();
     flushInitial();
 
-    const statusSelect = root().querySelector('#incident-status-filter') as HTMLSelectElement;
-    statusSelect.value = 'IN_PROGRESS';
-    statusSelect.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-
-    const reqStatus = http.expectOne(`${BASE}/incidents?status=IN_PROGRESS`);
-    expect(reqStatus.request.method).toBe('GET');
-    reqStatus.flush([]);
-    fixture.detectChanges();
-
-    const tripInput = root().querySelector('#incident-trip-filter') as HTMLInputElement;
-    tripInput.value = 'trip-1';
-    tripInput.dispatchEvent(new Event('input'));
-
-    const vehicleInput = root().querySelector('#incident-vehicle-filter') as HTMLInputElement;
-    vehicleInput.value = 'veh-1';
-    vehicleInput.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-
-    const filterForm = root().querySelector('form.filters-card') as HTMLFormElement;
-    filterForm.dispatchEvent(new Event('submit'));
-    fixture.detectChanges();
-
-    const reqCombined = http.expectOne(
-      `${BASE}/incidents?status=IN_PROGRESS&tripId=trip-1&vehicleId=veh-1`,
-    );
-    reqCombined.flush([MOCK_INCIDENTS[0]!]);
-    fixture.detectChanges();
-
-    expect(root().textContent).toContain('1 incidencia');
-
-    const clearBtn = Array.from(root().querySelectorAll('button')).find(
-      (b) => b.textContent?.trim() === 'Limpiar',
-    );
-    clearBtn?.click();
-    fixture.detectChanges();
-
-    const reqReset = http.expectOne(`${BASE}/incidents`);
-    reqReset.flush(MOCK_INCIDENTS);
-    fixture.detectChanges();
-
-    expect(root().textContent).toContain('2 incidencias');
+    expect(root().querySelector('.incident-row')?.textContent).toContain('Rosa Huamán');
+    expect(root().querySelector('.incident-row')?.textContent).not.toContain('conductor@example.test');
+    expect(panel().textContent).toContain('Rosa Huamán');
   });
 
-  it('opens detail modal, transitions OPEN incident to IN_PROGRESS, and displays 409 API errors', () => {
+  it('shows "Conductor no registrado" when the reporter is not in the driver list or the call fails', () => {
+    fixture.detectChanges();
+    flushInitial(MOCK_INCIDENTS, []);
+
+    expect(panel().textContent).toContain('Conductor no registrado');
+    expect(panel().textContent).not.toContain('conductor@example.test');
+  });
+
+  it('filters by mode and keeps the summary in sync', () => {
     fixture.detectChanges();
     flushInitial();
 
-    const detailBtn = Array.from(root().querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('Ver detalle'),
-    );
-    detailBtn?.click();
+    buttonByText('Cerradas', root().querySelector('.segmented') as HTMLElement)?.click();
+    fixture.detectChanges();
+
+    const reqClosed = http.expectOne(`${BASE}/incidents?status=CLOSED`);
+    expect(reqClosed.request.method).toBe('GET');
+    reqClosed.flush([MOCK_INCIDENTS[1]!]);
+    fixture.detectChanges();
+
+    expect(root().textContent).toContain('1 cerrada');
+
+    buttonByText('Todas', root().querySelector('.segmented') as HTMLElement)?.click();
+    fixture.detectChanges();
+
+    http.expectOne(`${BASE}/incidents`).flush(MOCK_INCIDENTS);
+    fixture.detectChanges();
+
+    expect(root().textContent).toContain('1 sin cerrar · 1 cerrada');
+  });
+
+  it('opens an incident from the list, transitions OPEN incident to IN_PROGRESS, and displays 409 API errors', () => {
+    fixture.detectChanges();
+    flushInitial();
+
+    const row = Array.from(root().querySelectorAll('.incident-row')).find((r) =>
+      r.textContent?.includes('Falla mecánica'),
+    ) as HTMLButtonElement;
+    row.click();
     fixture.detectChanges();
 
     const reqDetail = http.expectOne(`${BASE}/incidents/inc-1`);
@@ -164,12 +165,7 @@ describe('IncidentsPage', () => {
     reqDetail.flush(MOCK_INCIDENTS[0]!);
     fixture.detectChanges();
 
-    const detailDialog = root().querySelector('[aria-labelledby="incident-detail-title"]');
-    expect(detailDialog?.textContent).toContain('https://cdn.example.com/evidencias/inc-1.jpg');
-
-    const progressBtn = Array.from(detailDialog!.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('Pasar a En atención'),
-    );
+    const progressBtn = buttonByText('Iniciar atención', panel());
     progressBtn?.click();
     fixture.detectChanges();
 
@@ -195,17 +191,22 @@ describe('IncidentsPage', () => {
     });
     fixture.detectChanges();
 
-    expect(detailDialog?.textContent).toContain('En atención');
+    expect(panel().textContent).toContain('En atención');
   });
 
   it('closes incident with action, displays closedAt and closedBy, and handles 409 on already closed incident', () => {
     fixture.detectChanges();
     flushInitial();
 
-    const closeBtn = Array.from(root().querySelectorAll('button')).find(
-      (b) => b.textContent?.trim() === 'Cerrar',
-    );
-    closeBtn?.click();
+    const row = Array.from(root().querySelectorAll('.incident-row')).find((r) =>
+      r.textContent?.includes('Falla mecánica'),
+    ) as HTMLButtonElement;
+    row.click();
+    fixture.detectChanges();
+    http.expectOne(`${BASE}/incidents/inc-1`).flush(MOCK_INCIDENTS[0]!);
+    fixture.detectChanges();
+
+    buttonByText('Cerrar incidencia', panel())?.click();
     fixture.detectChanges();
 
     const closeForm = root().querySelector(
@@ -247,12 +248,64 @@ describe('IncidentsPage', () => {
     });
     fixture.detectChanges();
 
-    const detailDialog = root().querySelector('[aria-labelledby="incident-detail-title"]');
-    expect(detailDialog).not.toBeNull();
-    expect(detailDialog?.textContent).toContain('Resolución y cierre');
-    expect(detailDialog?.textContent).toContain('admin@example.test');
-    expect(detailDialog?.textContent).toContain(
+    expect(panel().textContent).toContain('Resolución y cierre');
+    expect(panel().textContent).toContain('admin@example.test');
+    expect(panel().textContent).toContain(
       'Se reemplazó el neumático dañado y continuó la ruta.',
     );
+  });
+});
+
+describe('IncidentsPage con filtro recibido por query params', () => {
+  let fixture: ComponentFixture<IncidentsPage>;
+  let http: HttpTestingController;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [IncidentsPage],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              paramMap: convertToParamMap({}),
+              queryParamMap: convertToParamMap({ tripId: 'trip-1' }),
+            },
+          },
+        },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(IncidentsPage);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    http.verify();
+  });
+
+  it('shows the trip filter chip and removes it with "Quitar filtro", reloading the list', () => {
+    fixture.detectChanges();
+    http.expectOne(`${BASE}/trips`).flush(MOCK_TRIPS);
+    http.expectOne(`${BASE}/vehicles`).flush(MOCK_VEHICLES);
+    http.expectOne(`${BASE}/drivers`).flush(MOCK_DRIVERS);
+    http.expectOne(`${BASE}/incidents?tripId=trip-1`).flush(MOCK_INCIDENTS);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent).toContain('Filtrado por viaje');
+
+    const removeBtn = Array.from(root.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Quitar filtro',
+    );
+    removeBtn?.click();
+    fixture.detectChanges();
+
+    http.expectOne(`${BASE}/incidents`).flush(MOCK_INCIDENTS);
+    fixture.detectChanges();
+
+    expect(root.textContent).not.toContain('Filtrado por viaje');
   });
 });

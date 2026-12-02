@@ -1,0 +1,96 @@
+/* Estilos de la tarjeta que crece desde su botón (Arcadia). */
+
+.ui-morph__card .ui-morph-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: left;
+}
+.ui-morph__card .ui-morph-item .app-icon {
+  flex: none;
+}
+@media (pointer: coarse) {
+  .ui-morph__card .ui-morph-item {
+    min-height: 44px;
+  }
+}
+.ui-morph__card .ui-morph-item.is-danger {
+  color: var(--arc-danger);
+}
+.ui-morph__card.is-ink .ui-morph-item.is-danger {
+  color: var(--arc-bad-on-ink);
+}
+.ui-morph__card .ui-morph-tile {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  min-height: 72px;
+  padding: 16px;
+  border: 0;
+  border-radius: 16px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  color: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+}
+.ui-morph__card .ui-morph-item:active,
+.ui-morph__card .ui-morph-tile:active {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+@media (hover: hover) {
+  .ui-morph__card .ui-morph-item:hover,
+  .ui-morph__card .ui-morph-item:focus-visible {
+    background: color-mix(in srgb, currentColor 10%, transparent);
+  }
+  .ui-morph__card .ui-morph-tile:hover {
+    background: color-mix(in srgb, currentColor 16%, transparent);
+  }
+}
+
+.ui-morph__card a.ui-morph-item {
+  box-sizing: border-box;
+  text-decoration: none;
+}
+.ui-morph__card .ui-morph-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.ui-morph__card .ui-morph-note {
+  margin: 0;
+  padding: 8px 16px;
+  color: color-mix(in srgb, currentColor 64%, transparent);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.ui-morph__body.is-sheet [data-morph-cancel] {
+  display: none;
+}
+.ui-morph__card .ui-morph-text {
+  margin: 0;
+  color: color-mix(in srgb, currentColor 72%, transparent);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.ui-morph__card .ui-morph-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ui-morph__card[data-still] .is-menu [role^='menuitem']:hover {
+  background: transparent !important;
+}

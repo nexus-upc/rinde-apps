@@ -3,14 +3,7 @@ export const DOCUMENT_TYPES = ['DNI', 'CE', 'PASSPORT'] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number] | string;
 
 /** Categorías de brevete / licencia de conducir admitidas. */
-export const LICENSE_CATEGORIES = [
-  'A-I',
-  'A-IIa',
-  'A-IIb',
-  'A-IIIa',
-  'A-IIIb',
-  'A-IIIc',
-] as const;
+export const LICENSE_CATEGORIES = ['A-I', 'A-IIa', 'A-IIb', 'A-IIIa', 'A-IIIb', 'A-IIIc'] as const;
 export type LicenseCategory = (typeof LICENSE_CATEGORIES)[number] | string;
 
 /** Cuenta de usuario de la empresa devuelta por el servicio IAM. */
@@ -72,3 +65,33 @@ export const LICENSE_STATUS_LABELS: Record<string, string> = {
   VALID: 'Vigente',
   EXPIRED: 'Vencida',
 };
+
+/** Viaje de la empresa tal como lo lista GET /api/v1/trips; la ficha filtra los del conductor. */
+export interface DriverTrip {
+  readonly id: string;
+  readonly code: string;
+  readonly origin: string;
+  readonly destination: string;
+  readonly departureDate: string;
+  readonly status: 'SCHEDULED' | 'ASSIGNED' | 'IN_ROUTE' | 'FINISHED' | 'SETTLED';
+  readonly driverId: string | null;
+  readonly startedAt?: string | null;
+  readonly finishedAt?: string | null;
+}
+
+/** Última posición de un viaje en ruta (GET /api/v1/trips/locations/latest). */
+export interface DriverTripLocation {
+  readonly tripId: string;
+  readonly latitude: number | null;
+  readonly longitude: number | null;
+  readonly recordedAt: string | null;
+}
+
+/** Lo que la ficha muestra de la actividad del conductor. */
+export interface DriverActivity {
+  readonly current: DriverTrip | null;
+  readonly currentPosition: readonly [number, number] | null;
+  readonly currentRecordedAt: string | null;
+  readonly monthCount: number;
+  readonly recent: readonly DriverTrip[];
+}

@@ -1,12 +1,36 @@
-<ul class="trip-list" role="list">
-  @for (trip of trips(); track trip.id) {
-    <li class="trip-list__item">
-      <button class="trip-list__row" type="button" (click)="tripSelected.emit(trip.id)">
-        <span class="trip-list__code">{{ trip.code }}</span>
-        <span class="trip-list__route">{{ trip.origin }} → {{ trip.destination }}</span>
-        <span class="trip-list__date">{{ trip.departureDate }}</span>
-        <span class="trip-list__status">{{ statusLabels[trip.status] }}</span>
-      </button>
-    </li>
-  }
-</ul>
+<div class="trip-list" role="table" aria-label="Lista de viajes">
+  <div class="trip-list__cols trip-list__head" role="row">
+    <span role="columnheader">Código</span>
+    <span role="columnheader">Ruta</span>
+    <span role="columnheader">Conductor</span>
+    <span role="columnheader">Vehículo</span>
+    <span role="columnheader">Salida</span>
+    <span role="columnheader">Estado</span>
+  </div>
+  <div class="trip-list__rows" role="rowgroup">
+    @for (trip of trips(); track trip.id) {
+      <a
+        data-morph-snapshot
+        class="trip-list__cols trip-list__row"
+        role="row"
+        [attr.href]="'/trips/' + trip.id"
+        (click)="tripClick.emit({ event: $event, tripId: trip.id })"
+      >
+        <span class="trip-list__num trip-list__strong" role="cell">{{ trip.code }}</span>
+        <span class="trip-list__one trip-list__strong" role="cell"
+          >{{ trip.origin }} a {{ trip.destination }}</span
+        >
+        @if (driver(trip); as name) {
+          <span class="trip-list__one" role="cell">{{ name }}</span>
+        } @else {
+          <span class="trip-list__one trip-list__soft" role="cell">Sin conductor</span>
+        }
+        <span class="trip-list__num trip-list__muted" role="cell">{{ plate(trip) }}</span>
+        <span class="trip-list__num trip-list__muted" role="cell">{{ day(trip) }}</span>
+        <span class="trip-list__status" role="cell" [attr.data-status]="trip.status">
+          <span aria-hidden="true"></span>{{ status(trip) }}
+        </span>
+      </a>
+    }
+  </div>
+</div>

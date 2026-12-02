@@ -70,9 +70,7 @@ export class SettlementStore {
 
   readonly settlementActionBusy = computed(
     () =>
-      this.recalculateAction.pending() ||
-      this.closeAction.pending() ||
-      this.exportAction.pending(),
+      this.recalculateAction.pending() || this.closeAction.pending() || this.exportAction.pending(),
   );
 
   loadTrips(): void {

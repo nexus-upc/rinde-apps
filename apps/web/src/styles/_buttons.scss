@@ -1,13 +1,27 @@
-// Botones: rectángulos de radio 8 del Figma y enlaces de texto. Un solo botón principal por pantalla.
+// Botones del lienzo: píldoras de 40 px (44 a lo ancho), tinta piedra para la acción principal y
+// gris piedra para las demás. Usan colores propios para no depender del azul del resto de la web.
+:root {
+  --btn-ink: #1c1917;
+  --btn-ink-hover: #292524;
+  --btn-on-ink: #ffffff;
+  --btn-surface: #f5f5f4;
+  --btn-surface-hover: #ecebea;
+  --btn-surface-pressed: #e7e5e4;
+  --btn-text: #1c1917;
+  --btn-disabled-bg: #e7e5e4;
+  --btn-disabled-text: #a8a29e;
+}
+
 .ui-button {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   min-height: 40px;
-  padding: 0 16px;
-  border: 1px solid transparent;
-  border-radius: var(--arc-radius-control);
+  padding: 0 20px;
+  border: 0;
+  border-radius: 20px;
   font-size: 14px;
   font-weight: 500;
   line-height: 1;
@@ -28,6 +42,7 @@
   display: flex;
   width: 100%;
   min-height: 44px;
+  border-radius: 22px;
 }
 
 @media (pointer: coarse) {
@@ -64,52 +79,77 @@
 }
 
 .ui-button--primary {
-  border-color: var(--arc-fill);
-  background: var(--arc-fill);
-  color: var(--arc-on-fill);
+  background: var(--btn-ink);
+  color: var(--btn-on-ink);
 
   &:active:not(:disabled) {
-    background: var(--arc-fill-hover);
+    background: var(--btn-ink-hover);
   }
 
   &:disabled:not(.is-loading) {
-    border-color: var(--arc-disabled-bg);
-    background: var(--arc-disabled-bg);
-    color: var(--arc-disabled-ink);
+    background: var(--btn-disabled-bg);
+    color: var(--btn-disabled-text);
   }
 }
 
 .ui-button--secondary {
-  background: var(--arc-surface);
-  color: var(--arc-ink);
+  padding: 0 16px;
+  background: var(--btn-surface);
+  color: var(--btn-text);
 
   &:active:not(:disabled) {
-    background: color-mix(in srgb, var(--arc-surface) 92%, var(--arc-ink));
+    background: var(--btn-surface-pressed);
+  }
+
+  &:disabled:not(.is-loading) {
+    color: var(--btn-disabled-text);
+  }
+}
+
+.ui-button--white {
+  padding: 0 16px;
+  background: #ffffff;
+  color: var(--btn-text);
+
+  &:active:not(:disabled) {
+    background: var(--btn-surface-pressed);
+  }
+
+  &:disabled:not(.is-loading) {
+    color: var(--btn-disabled-text);
   }
 }
 
 .ui-button--ghost {
+  padding: 0 16px;
   background: transparent;
-  color: var(--arc-ink);
+  color: var(--btn-text);
 
   &:active:not(:disabled) {
-    background: var(--arc-surface);
+    background: var(--btn-surface-pressed);
+  }
+
+  &:disabled:not(.is-loading) {
+    color: var(--btn-disabled-text);
   }
 }
 
 // El cambio bajo el cursor solo donde hay un puntero que flota, para que no quede pegado tras tocar.
 @media (hover: hover) {
   .ui-button--primary:hover:not(:disabled) {
-    background: var(--arc-fill-hover);
-    box-shadow: 0 4px 12px color-mix(in srgb, var(--arc-shadow) 18%, transparent);
+    background: var(--btn-ink-hover);
   }
 
   .ui-button--secondary:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--arc-surface) 95%, var(--arc-ink));
+    background: var(--btn-surface-hover);
+  }
+
+  .ui-button--white:hover:not(:disabled) {
+    background: #fafaf9;
   }
 
   .ui-button--ghost:hover:not(:disabled) {
-    background: var(--arc-surface);
+    background: var(--btn-surface);
   }
 }
 

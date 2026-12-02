@@ -1,18 +1,10 @@
-import {
-  AnimationCallbackEvent,
-  ChangeDetectionStrategy,
-  Component,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { WorkspaceTransition } from '@core/loading/workspace-transition';
+import { AccessAlternatives } from '@shared/access/access-alternatives/access-alternatives';
 import { AccessLayout } from '@shared/access/access-layout/access-layout';
 import { AutoFocus } from '@shared/forms/autofocus';
-import { leaveStep } from '@shared/motion/leave-step';
-import { MailIcon } from '@shared/ui/icons/mail-icon';
-import { RiseTitle } from '@shared/ui/rise-title/rise-title';
 import { UiButton } from '@shared/ui/ui-button/ui-button';
 import { AccessStore } from '../../state/access.store';
 import { revealErrors, showError } from '@shared/forms/field-errors';
@@ -24,20 +16,13 @@ const NOTICES: Readonly<Record<string, string>> = {
   invitation: 'Tu cuenta quedó activa. Ya puedes iniciar sesión.',
 };
 
-/** Pantalla de ingreso por pasos, como Arcadia: elegir el método, luego el correo y la contraseña. */
+/** Ingreso del lienzo: correo y contraseña en una sola pantalla, junto a las otras formas de entrar. */
 @Component({
   selector: 'app-sign-in',
   providers: [AccessStore],
-  imports: [
-    AutoFocus,
-    ReactiveFormsModule,
-    RouterLink,
-    AccessLayout,
-    MailIcon,
-    RiseTitle,
-    UiButton,
-  ],
+  imports: [AutoFocus, ReactiveFormsModule, RouterLink, AccessAlternatives, AccessLayout, UiButton],
   templateUrl: './sign-in.html',
+  styleUrl: './sign-in.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SignIn {
@@ -51,41 +36,15 @@ export class SignIn {
     password: this.fb.control('', [Validators.required]),
   });
 
-  protected readonly step = signal<'start' | 'email' | 'password'>('start');
+  protected readonly showPassword = signal(false);
   protected readonly loading = this.store.request.pending;
   protected readonly errorMessage = this.store.request.error;
   protected readonly notice = signal<string | null>(
     NOTICES[this.query.get('notice') ?? ''] ?? null,
   );
 
-  protected leave(event: AnimationCallbackEvent): void {
-    leaveStep(event);
-  }
-
-  protected goToEmail(): void {
-    this.step.set('email');
-  }
-
-  protected backToStart(): void {
-    this.form.controls.email.markAsUntouched();
-    this.form.controls.email.markAsPristine();
-    this.step.set('start');
-  }
-
-  protected continueWithEmail(): void {
-    const email = this.form.controls.email;
-    if (email.invalid) {
-      revealErrors(email);
-      return;
-    }
-    this.store.request.clearError();
-    this.step.set('password');
-  }
-
-  protected changeEmail(): void {
-    this.form.controls.password.reset();
-    this.store.request.clearError();
-    this.step.set('email');
+  protected togglePassword(): void {
+    this.showPassword.update((shown) => !shown);
   }
 
   protected submit(): void {
@@ -93,13 +52,13 @@ export class SignIn {
       revealErrors(this.form);
       return;
     }
+    this.notice.set(null);
     this.store.signIn(this.form.getRawValue(), () => {
       void this.transition.enter('/home');
     });
   }
 
   protected isInvalid(field: 'email' | 'password'): boolean {
-    const control = this.form.controls[field];
-    return showError(control);
+    return showError(this.form.controls[field]);
   }
 }

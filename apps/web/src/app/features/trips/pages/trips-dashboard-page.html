@@ -1,68 +1,128 @@
 <section
-  class="trips-dashboard"
+  class="trips"
   aria-labelledby="trips-title"
   [attr.aria-busy]="store.state() === 'loading' || null"
 >
-  <app-page-header
-    title="Tablero de viajes"
-    titleId="trips-title"
-    description="Los viajes programados de tu empresa."
-    [count]="store.state() === 'ready' ? store.trips().length.toString() : ''"
-  >
+  <header class="trips__head">
+    <div class="trips__title">
+      <h1 id="trips-title">Viajes</h1>
+      @if (store.state() === 'ready') {
+        <span>{{ summary() }}</span>
+      }
+    </div>
     <button
-      class="text-link"
+      #createButton
+      class="trips__action arc-tap"
       type="button"
-      (click)="store.load()"
       [disabled]="store.state() === 'loading'"
-    >
-      Actualizar
-    </button>
-    <button
-      uiButton
-      type="button"
       (click)="showForm.set(true)"
-      [disabled]="store.state() === 'loading' || showForm()"
     >
+      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 5v14M5 12h14" />
+      </svg>
       Programar viaje
     </button>
-  </app-page-header>
+  </header>
 
-  @if (showForm()) {
+  <div class="trips__toolbar">
+    <label class="trips__search">
+      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0zm2 10-4.3-4.3" />
+      </svg>
+      <span class="visually-hidden">Buscar viajes</span>
+      <input
+        type="search"
+        placeholder="Buscar por código, ruta, conductor o placa"
+        [value]="query()"
+        (input)="onQuery($event)"
+      />
+    </label>
+
+    <div class="segmented" role="radiogroup" aria-label="Estado del viaje">
+      <button
+        class="segmented__item"
+        type="button"
+        role="radio"
+        [attr.aria-checked]="group() === 'all'"
+        (click)="setGroup('all')"
+      >
+        Todos
+      </button>
+      <button
+        class="segmented__item"
+        type="button"
+        role="radio"
+        [attr.aria-checked]="group() === 'route'"
+        (click)="setGroup('route')"
+      >
+        En ruta
+        @if (counts().route) {
+          <span class="segmented__count">{{ counts().route }}</span>
+        }
+      </button>
+      <button
+        class="segmented__item"
+        type="button"
+        role="radio"
+        [attr.aria-checked]="group() === 'scheduled'"
+        (click)="setGroup('scheduled')"
+      >
+        Programados
+        @if (counts().scheduled) {
+          <span class="segmented__count">{{ counts().scheduled }}</span>
+        }
+      </button>
+      <button
+        class="segmented__item"
+        type="button"
+        role="radio"
+        [attr.aria-checked]="group() === 'done'"
+        (click)="setGroup('done')"
+      >
+        Terminados
+      </button>
+    </div>
+
+    <span class="trips__spacer"></span>
+
+    <label class="trips__month">
+      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM16 2v4M8 2v4M3 10h18"
+        />
+      </svg>
+      <span class="visually-hidden">Mes de salida</span>
+      <select [value]="month()" (change)="onMonth($event)">
+        <option value="all">Todos los meses</option>
+        @for (item of months(); track item.value) {
+          <option [value]="item.value" [selected]="item.value === month()">{{ item.label }}</option>
+        }
+      </select>
+    </label>
+  </div>
+
+  <app-arc-morph
+    label="Programar viaje"
+    [origin]="createButton"
+    place="centre"
+    [maxWidth]="600"
+    [open]="showForm()"
+    (openChange)="showForm.set($event)"
+  >
     <app-trip-form
       [busy]="store.busy()"
       [error]="store.actionError()"
       (submitted)="createTrip($event)"
       (cancelled)="showForm.set(false)"
     />
-  }
-
-  <div class="trips-dashboard__filters" role="group" aria-label="Filtrar por estado">
-    <button
-      class="filter-chip"
-      type="button"
-      [class.filter-chip--active]="store.activeStatusFilter() === null"
-      (click)="filterByStatus(null)"
-    >
-      Todos
-    </button>
-    @for (opt of statusOptions; track opt.value) {
-      <button
-        class="filter-chip"
-        type="button"
-        [class.filter-chip--active]="store.activeStatusFilter() === opt.value"
-        (click)="filterByStatus(opt.value)"
-      >
-        {{ opt.label }}
-      </button>
-    }
-  </div>
+  </app-arc-morph>
 
   @switch (store.state()) {
     @case ('loading') {
-      <div class="trips-dashboard__loading" role="status">
+      <div class="trips__loading" role="status">
         <span class="visually-hidden">Cargando viajes</span>
-        @for (item of [1, 2, 3, 4]; track item) {
-          <div class="trips-dashboard__skeleton" aria-hidden="true"></div>
+        @for (item of [1, 2, 3, 4, 5]; track item) {
+          <span class="trips__skeleton" aria-hidden="true"></span>
         }
       </div>
     }
@@ -74,29 +134,29 @@
         actionLabel="Reintentar"
         (action)="store.load()"
       >
-        <svg
-          viewBox="0 0 24 24"
-          width="24"
-          height="24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.5"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <circle cx="6" cy="18" r="2" />
-          <circle cx="18" cy="6" r="2" />
-          <path d="M8 18h7a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h5" />
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 4 2.5 20h19zM12 10v4M12 17v.01" />
         </svg>
       </app-state-panel>
     }
     @case ('ready') {
-      @if (store.trips().length > 0) {
-        <app-trip-list [trips]="store.trips()" (tripSelected)="navigateToDetail($event)" />
+      @if (visible().length) {
+        <app-trip-list
+          class="trips__list"
+          [trips]="visible()"
+          [plates]="store.plates()"
+          [drivers]="store.drivers()"
+          (tripClick)="tripPeek.openFromClick($event.event, $event.tripId)"
+        />
+      } @else if (store.trips().length) {
+        <app-state-panel
+          title="Ningún viaje coincide"
+          message="Cambia la búsqueda, el estado o el mes para ver otros viajes."
+        />
       } @else {
         <app-state-panel
-          title="No hay viajes"
-          message="Aún no hay viajes registrados. Usa el botón 'Programar viaje' para agregar el primero."
+          title="Aún no hay viajes"
+          message="Usa Programar viaje para registrar el primero."
         />
       }
     }

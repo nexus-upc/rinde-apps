@@ -41,8 +41,7 @@
             <strong>
               @if (item.advanceAmount !== null) {
                 {{
-                  item.advanceAmount
-                    | currency:(item.advanceCurrency || 'PEN'):'symbol':'1.2-2'
+                  item.advanceAmount | currency: item.advanceCurrency || 'PEN' : 'symbol' : '1.2-2'
                 }}
               } @else {
                 Sin calcular
@@ -55,7 +54,7 @@
               @if (item.expenseTotalAmount !== null) {
                 {{
                   item.expenseTotalAmount
-                    | currency:(item.expenseTotalCurrency || 'PEN'):'symbol':'1.2-2'
+                    | currency: item.expenseTotalCurrency || 'PEN' : 'symbol' : '1.2-2'
                 }}
               } @else {
                 Sin calcular
@@ -67,8 +66,7 @@
             <strong>
               @if (item.advanceBalance !== null) {
                 {{
-                  item.advanceBalance
-                    | currency:(item.advanceCurrency || 'PEN'):'symbol':'1.2-2'
+                  item.advanceBalance | currency: item.advanceCurrency || 'PEN' : 'symbol' : '1.2-2'
                 }}
               } @else {
                 Pendiente de recálculo

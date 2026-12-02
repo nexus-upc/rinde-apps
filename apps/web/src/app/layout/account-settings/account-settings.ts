@@ -4,11 +4,20 @@ import {
   ElementRef,
   afterNextRender,
   computed,
+  inject,
   input,
   output,
   signal,
   viewChild,
 } from '@angular/core';
+import {
+  ChangePasswordRequest,
+  UpdateCompanyProfileRequest,
+} from '@features/account/models/account.models';
+import { AccountSettingsStore } from '@features/account/state/account-settings.store';
+import { AccountProfileSection } from '@features/account/ui/account-profile-section/account-profile-section';
+import { AccountSecuritySection } from '@features/account/ui/account-security-section/account-security-section';
+import { CompanyProfileSection } from '@features/account/ui/company-profile-section/company-profile-section';
 import { CurrentUser } from '@features/iam/models/iam.models';
 import { SHELL_ICONS, ShellIcon, initialsOf } from '../shell-icons';
 
@@ -23,11 +32,7 @@ interface Section {
 
 const SECTIONS: Record<SectionId, Section> = {
   profile: { label: 'Perfil', icon: 'person' },
-  security: {
-    label: 'Seguridad',
-    icon: 'lock',
-    soon: 'Podrás cambiar tu contraseña sin salir de Rinde. Mientras tanto, usa la recuperación desde la pantalla de acceso.',
-  },
+  security: { label: 'Seguridad', icon: 'lock' },
   notices: {
     label: 'Avisos',
     icon: 'bell',
@@ -38,11 +43,7 @@ const SECTIONS: Record<SectionId, Section> = {
     icon: 'palette',
     soon: 'Tema claro u oscuro y tamaño del texto.',
   },
-  company: {
-    label: 'Empresa',
-    icon: 'company',
-    soon: 'Los datos de tu empresa, su plan y sus usuarios, en un solo lugar.',
-  },
+  company: { label: 'Empresa', icon: 'company' },
   about: { label: 'Acerca de Rinde', icon: 'info' },
 };
 
@@ -55,17 +56,11 @@ const GROUPS: readonly { label: string; items: readonly SectionId[] }[] = [
   { label: 'Organización', items: ['company'] },
 ];
 
-const STATUS_LABELS: Readonly<Record<string, string>> = {
-  ACTIVE: 'Activa',
-  INVITED: 'Invitación pendiente',
-  DISABLED: 'Deshabilitada',
-  PENDING_VERIFICATION: 'Por verificar',
-  SUSPENDED: 'Suspendida',
-};
-
-/** Ajustes de la cuenta como ventana modal: el perfil sale de IAM y el resto se anuncia como próximo. */
+/** Ajustes de la cuenta como ventana modal: enlaza las secciones C7 y conserva las próximas. */
 @Component({
   selector: 'app-account-settings',
+  providers: [AccountSettingsStore],
+  imports: [AccountProfileSection, AccountSecuritySection, CompanyProfileSection],
   templateUrl: './account-settings.html',
   styleUrl: './account-settings.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -74,11 +69,16 @@ export class AccountSettings {
   readonly profile = input<CurrentUser | null>(null);
   readonly email = input('');
   readonly roleLabel = input('');
+  readonly canEditCompany = input(false);
   /** Lo que se pulsó para abrir y a dónde vuelve al cerrar; sin ellos, crece desde el centro. */
   readonly openFrom = input<DOMRect | null>(null);
   readonly closeTo = input<(() => HTMLElement | null) | null>(null);
   readonly closed = output<void>();
   readonly signOut = output<void>();
+  readonly fullNameUpdated = output<string>();
+  readonly companyTradeNameUpdated = output<string>();
+
+  protected readonly store = inject(AccountSettingsStore);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly rail = viewChild.required<ElementRef<HTMLElement>>('rail');
   private readonly thumb = viewChild.required<ElementRef<HTMLElement>>('thumb');
@@ -88,18 +88,15 @@ export class AccountSettings {
   protected readonly groups = GROUPS;
   protected readonly current = signal<SectionId>('profile');
   protected readonly section = computed(() => SECTIONS[this.current()]);
-  protected readonly initials = computed(() => initialsOf(this.profile()?.fullName, this.email()));
-  protected readonly facts = computed(() => {
-    const profile = this.profile();
-    if (!profile) return [];
-    return [
-      { label: 'Rol', value: this.roleLabel() },
-      { label: 'Estado de la cuenta', value: statusLabel(profile.status) },
-      { label: 'Empresa', value: profile.tenant.tradeName },
-      { label: 'RUC', value: profile.tenant.ruc },
-      { label: 'Estado de la empresa', value: statusLabel(profile.tenant.status) },
-    ];
-  });
+  protected readonly effectiveFullName = computed(
+    () => this.store.updatedUserProfile()?.fullName ?? this.profile()?.fullName ?? '',
+  );
+  protected readonly effectiveEmail = computed(
+    () => this.profile()?.email || this.email(),
+  );
+  protected readonly initials = computed(() =>
+    initialsOf(this.effectiveFullName() || undefined, this.effectiveEmail()),
+  );
 
   constructor() {
     afterNextRender(() => {
@@ -112,7 +109,30 @@ export class AccountSettings {
 
   protected pick(id: SectionId): void {
     this.current.set(id);
+    if (id === 'company') {
+      this.store.ensureCompanyLoaded();
+    }
     requestAnimationFrame(() => this.placeThumb(true));
+  }
+
+  protected onSaveProfile(fullName: string): void {
+    this.store.saveProfile(fullName, (updated) => {
+      this.fullNameUpdated.emit(updated.fullName);
+    });
+  }
+
+  protected onChangePassword(payload: ChangePasswordRequest): void {
+    this.store.changePassword(payload);
+  }
+
+  protected onSaveCompany(payload: UpdateCompanyProfileRequest): void {
+    this.store.saveCompany(payload, (updated) => {
+      this.companyTradeNameUpdated.emit(updated.tradeName);
+    });
+  }
+
+  protected onRetryCompany(): void {
+    this.store.reloadCompany();
   }
 
   /** Un clic sobre el fondo llega al propio dialog; dentro del panel llega a sus hijos. */
@@ -179,8 +199,4 @@ function reducedMotion(): boolean {
   return typeof window.matchMedia === 'function'
     ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
     : false;
-}
-
-function statusLabel(status: string): string {
-  return STATUS_LABELS[status] ?? status;
 }
