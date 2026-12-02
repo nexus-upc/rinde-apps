@@ -1,6 +1,6 @@
 # RINDE Mobile
 
-Piloto Android del conductor, versión 0.1.0. Kotlin y Jetpack Compose, con build Gradle independiente. Consume las mismas API del gateway que la web.
+Aplicación Android del conductor, versión 0.2.0. Kotlin y Jetpack Compose, con build Gradle independiente. Consume las mismas API del gateway que la web.
 
 ## Alcance
 
