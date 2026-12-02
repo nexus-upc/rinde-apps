@@ -113,7 +113,15 @@ export class TripDetailView {
     if (!summary) return null;
     const from = cityCoordinates(summary.origin);
     const to = cityCoordinates(summary.destination);
-    return from && to ? { from, to } : null;
+    return from && to
+      ? {
+          from,
+          to,
+          origin: summary.origin,
+          destination: summary.destination,
+          tripId: summary.tripId,
+        }
+      : null;
   });
   /** El camión del viaje en el mapa, solo si hay una posición reciente. */
   protected readonly truck = computed<readonly MapTruck[]>(() => {

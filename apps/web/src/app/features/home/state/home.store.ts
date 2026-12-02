@@ -214,7 +214,8 @@ export class HomeStore {
   }
 
   load(): void {
-    this.loadState.set('loading');
+    // Al volver a la pestaña se actualiza sin ocultar el panel que ya se ve.
+    if (this.loadState() !== 'ready') this.loadState.set('loading');
     this.todayState.set(new Date());
     // Sin Fleet el inicio sigue funcionando: solo deja de mostrar placas y nombres.
     forkJoin({

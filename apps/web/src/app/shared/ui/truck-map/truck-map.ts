@@ -11,7 +11,8 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import type { Map as MapLibreMap, Marker } from 'maplibre-gl';
+import type { GeoJSONSource, Map as MapLibreMap, Marker } from 'maplibre-gl';
+import { RoadPath, loadRoadPath } from '@shared/geo/road-route';
 
 /** Camión que el mapa dibuja: posición, placa y si es el viaje elegido. */
 export interface MapTruck {
@@ -22,10 +23,14 @@ export interface MapTruck {
   readonly alert: boolean;
 }
 
-/** Ruta de un viaje: origen y destino como [longitud, latitud]. */
+/** Ruta de un viaje: origen y destino como [longitud, latitud] y los nombres de las ciudades. */
 export interface MapRoute {
   readonly from: readonly [number, number];
   readonly to: readonly [number, number];
+  readonly origin?: string;
+  readonly destination?: string;
+  /** Viaje al que pertenece; con camión en el mapa, la ruta empieza en su posición. */
+  readonly tripId?: string;
 }
 
 /** Estilo claro y gratuito de OpenFreeMap, sin clave. */
@@ -71,6 +76,8 @@ export class TruckMap {
   readonly selected = input<string | null>(null);
   /** Línea de origen a destino; sin camiones, el mapa se encuadra en ella. */
   readonly route = input<MapRoute | null>(null);
+  /** Rutas de varios viajes, como las de los camiones en ruta del panel. */
+  readonly routes = input<readonly MapRoute[]>([]);
   readonly pick = output<string>();
 
   protected readonly ready = signal(false);
@@ -88,8 +95,10 @@ export class TruckMap {
       const trucks = this.trucks();
       const selected = this.selected();
       const route = this.route();
+      // En el panel solo se traza la ruta del camión elegido.
+      const routes = route ? [route] : this.routes().filter((item) => item.tripId === selected);
       if (!this.ready()) return;
-      this.drawRoute(route);
+      void this.drawRoutes(routes, trucks);
       this.draw(trucks, selected);
     });
   }
@@ -107,7 +116,11 @@ export class TruckMap {
       return;
     }
     try {
-      const maplibre = await import('maplibre-gl');
+      // MapLibre se publica como UMD: en producción llega en default y en desarrollo como módulo.
+      const loaded = (await import('maplibre-gl')) as typeof import('maplibre-gl') & {
+        default?: typeof import('maplibre-gl');
+      };
+      const maplibre = loaded.default?.Map ? loaded.default : loaded;
       this.map = new maplibre.Map({
         container: this.host().nativeElement,
         style: STYLE_URL,
@@ -128,41 +141,95 @@ export class TruckMap {
   }
 
   private routeMarkers: Marker[] = [];
+  private routeDraw = 0;
 
-  /** Traza la ruta como línea y marca origen y destino; encuadra la ruta si no hay camiones. */
-  private drawRoute(route: MapRoute | null): void {
+  /** Traza cada ruta por carretera (o en línea recta si no está guardada) y marca sus extremos. */
+  private async drawRoutes(
+    routes: readonly MapRoute[],
+    trucks: readonly MapTruck[],
+  ): Promise<void> {
     const map = this.map;
     if (!map || !this.markerFactory) return;
+    const draw = ++this.routeDraw;
+    const paths = await Promise.all(
+      routes.map((route) =>
+        route.origin && route.destination
+          ? loadRoadPath(route.origin, route.destination)
+          : Promise.resolve<RoadPath | null>(null),
+      ),
+    );
+    if (draw !== this.routeDraw || !this.map) return;
     this.routeMarkers.forEach((marker) => marker.remove());
     this.routeMarkers = [];
-    if (map.getLayer('route-line')) map.removeLayer('route-line');
-    if (map.getSource('route')) map.removeSource('route');
-    if (!route) return;
-    map.addSource('route', {
-      type: 'geojson',
-      data: {
-        type: 'Feature',
-        properties: {},
-        geometry: { type: 'LineString', coordinates: [[...route.from], [...route.to]] },
-      },
+    const positions = routes.map((route) => {
+      const truck = trucks.find((item) => item.tripId === route.tripId);
+      return truck ? ([truck.longitude, truck.latitude] as const) : null;
     });
-    map.addLayer({
-      id: 'route-line',
-      type: 'line',
-      source: 'route',
-      paint: { 'line-color': '#1c1917', 'line-width': 2, 'line-dasharray': [2, 2] },
+    const features = routes.map((route, index) => {
+      const full = paths[index] ?? [route.from, route.to];
+      const position = positions[index];
+      return {
+        type: 'Feature' as const,
+        properties: { road: paths[index] !== null },
+        geometry: {
+          type: 'LineString' as const,
+          coordinates: (position ? remainingPath(full, position) : full).map((point) => [
+            point[0],
+            point[1],
+          ]),
+        },
+      };
     });
-    this.routeMarkers = [route.from, route.to].map((point, index) => {
+    const data = { type: 'FeatureCollection' as const, features };
+    const source = map.getSource('routes') as GeoJSONSource | undefined;
+    if (source) {
+      source.setData(data);
+    } else {
+      map.addSource('routes', { type: 'geojson', data });
+      map.addLayer({
+        id: 'route-casing',
+        type: 'line',
+        source: 'routes',
+        filter: ['==', ['get', 'road'], true],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#ffffff', 'line-width': 7 },
+      });
+      map.addLayer({
+        id: 'route-road',
+        type: 'line',
+        source: 'routes',
+        filter: ['==', ['get', 'road'], true],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#1d4ed8', 'line-width': 4 },
+      });
+      map.addLayer({
+        id: 'route-line',
+        type: 'line',
+        source: 'routes',
+        filter: ['==', ['get', 'road'], false],
+        paint: { 'line-color': '#1c1917', 'line-width': 2, 'line-dasharray': [2, 2] },
+      });
+    }
+    const ends = new Map<string, { point: readonly [number, number]; end: boolean }>();
+    routes.forEach((route, index) => {
+      // Con el camión en camino, el origen ya quedó atrás y solo se marca el destino.
+      if (!positions[index]) ends.set(route.from.join(','), { point: route.from, end: false });
+      ends.set(route.to.join(','), { point: route.to, end: true });
+    });
+    this.routeMarkers = [...ends.values()].map(({ point, end }) => {
       const element = document.createElement('span');
-      element.className = index === 0 ? 'route-pin' : 'route-pin is-end';
+      element.className = end ? 'route-pin is-end' : 'route-pin';
       return this.markerFactory!(element).setLngLat([point[0], point[1]]).addTo(map);
     });
-    if (!this.trucks().length && !this.fitted) {
+    if (routes.length && !this.trucks().length && !this.fitted) {
       this.fitted = true;
+      const points = features.flatMap((feature) => feature.geometry.coordinates);
+      const lngs = points.map((point) => point[0]!);
+      const lats = points.map((point) => point[1]!);
       map.fitBounds(
         [
-          [Math.min(route.from[0], route.to[0]), Math.min(route.from[1], route.to[1])],
-          [Math.max(route.from[0], route.to[0]), Math.max(route.from[1], route.to[1])],
+          [Math.min(...lngs), Math.min(...lats)],
+          [Math.max(...lngs), Math.max(...lats)],
         ],
         { padding: 48, maxZoom: 8, duration: 0 },
       );
@@ -207,4 +274,29 @@ export class TruckMap {
       }
     }
   }
+}
+
+/** Tramo que falta: desde la proyección del camión sobre la ruta hasta el destino. */
+export function remainingPath(path: RoadPath, position: readonly [number, number]): RoadPath {
+  if (path.length < 2) return path;
+  const scale = Math.cos((position[1] * Math.PI) / 180);
+  let best = { distance: Infinity, segment: 0, point: path[0]! };
+  for (let index = 0; index < path.length - 1; index++) {
+    const a = path[index]!;
+    const b = path[index + 1]!;
+    const dx = (b[0] - a[0]) * scale;
+    const dy = b[1] - a[1];
+    const length = dx * dx + dy * dy;
+    const t =
+      length === 0
+        ? 0
+        : Math.min(
+            1,
+            Math.max(0, ((position[0] - a[0]) * scale * dx + (position[1] - a[1]) * dy) / length),
+          );
+    const point = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t] as const;
+    const distance = ((point[0] - position[0]) * scale) ** 2 + (point[1] - position[1]) ** 2;
+    if (distance < best.distance) best = { distance, segment: index, point };
+  }
+  return [best.point, ...path.slice(best.segment + 1)];
 }
