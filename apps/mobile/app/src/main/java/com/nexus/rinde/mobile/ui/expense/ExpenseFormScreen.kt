@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -21,7 +23,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -37,6 +38,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.nexus.rinde.mobile.ui.common.RindeCard
 import com.nexus.rinde.mobile.ui.common.EXPENSE_CATEGORIES
 import com.nexus.rinde.mobile.ui.common.NoticeText
 import com.nexus.rinde.mobile.ui.common.categoryLabel
@@ -67,10 +69,6 @@ fun ExpenseFormScreen(
         }
     }
 
-    Text(
-        if (state.isEditing) "Corregir gasto" else "Registrar gasto",
-        style = MaterialTheme.typography.headlineSmall,
-    )
     if (subtitle.isNotBlank()) {
         Text(subtitle, style = MaterialTheme.typography.bodyMedium)
     }
@@ -119,6 +117,7 @@ fun ExpenseFormScreen(
     }
 
     OutlinedTextField(
+        shape = RoundedCornerShape(12.dp),
         value = state.amount,
         onValueChange = onAmountChange,
         label = { Text("Monto (PEN)") },
@@ -129,6 +128,7 @@ fun ExpenseFormScreen(
     )
 
     OutlinedTextField(
+        shape = RoundedCornerShape(12.dp),
         value = state.expenseDate,
         onValueChange = onDateChange,
         label = { Text("Fecha del gasto (AAAA-MM-DD)") },
@@ -158,7 +158,7 @@ fun ExpenseFormScreen(
     )
 
     Text("Foto del comprobante", style = MaterialTheme.typography.labelLarge)
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+    RindeCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -247,7 +247,7 @@ fun ExpenseFormScreen(
     Button(
         onClick = onSave,
         enabled = !state.saving && !state.compressingPhoto && state.amount.isNotBlank(),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
     ) {
         Text(if (state.isEditing) "Guardar y reintentar" else "Guardar gasto")
     }

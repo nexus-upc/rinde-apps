@@ -1,13 +1,19 @@
 package com.nexus.rinde.mobile.ui.common
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.nexus.rinde.mobile.ui.theme.RindeColors
 import com.nexus.rinde.mobile.data.local.QueueItemStatus
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -128,12 +134,16 @@ fun formatSizeKb(bytes: Long): String {
 
 @Composable
 fun NoticeText(text: String, error: Boolean = false) {
+    val shape = RoundedCornerShape(16.dp)
     Text(
         text = text,
-        color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-        style = MaterialTheme.typography.bodyLarge,
+        color = if (error) RindeColors.danger else RindeColors.band,
+        fontSize = 14.sp,
         modifier = Modifier
             .fillMaxWidth()
+            .clip(shape)
+            .background(if (error) RindeColors.dangerBg else RindeColors.surface, shape)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
     )
 }

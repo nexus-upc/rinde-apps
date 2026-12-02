@@ -6,12 +6,12 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,12 +28,14 @@ import com.nexus.rinde.mobile.data.local.LocationQueuePayload
 import com.nexus.rinde.mobile.data.local.QueueItemEntity
 import com.nexus.rinde.mobile.data.local.QueueItemStatus
 import com.nexus.rinde.mobile.data.local.QueueItemType
+import com.nexus.rinde.mobile.ui.common.RindeCard
 import com.nexus.rinde.mobile.ui.common.NoticeText
 import com.nexus.rinde.mobile.ui.common.categoryLabel
 import com.nexus.rinde.mobile.ui.common.formatSizeKb
 import com.nexus.rinde.mobile.ui.common.incidentTypeLabel
 import com.nexus.rinde.mobile.ui.common.localTime
 import com.nexus.rinde.mobile.ui.common.queueStatusLabel
+import com.nexus.rinde.mobile.ui.theme.RindeColors
 import java.util.Locale
 
 private enum class QueueFilter {
@@ -63,7 +65,6 @@ fun QueueScreen(
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Cola sin conexión", style = MaterialTheme.typography.headlineSmall)
             Text(
                 if (state.pendingCount == 0) {
                     "Sin registros pendientes"
@@ -179,7 +180,7 @@ fun QueueScreen(
             Button(
                 onClick = onRetryAll,
                 enabled = !state.busy,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
             ) {
                 Text("Reintentar todo (${state.retryableCount})")
             }
@@ -229,7 +230,7 @@ private fun QueueItemCard(
         }
     }
 
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+    RindeCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -245,10 +246,10 @@ private fun QueueItemCard(
                 Text(
                     badgeText,
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (item.queueStatus == QueueItemStatus.REJECTED) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.primary
+                    color = when (item.queueStatus) {
+                        QueueItemStatus.REJECTED -> RindeColors.danger
+                        QueueItemStatus.SYNCED -> RindeColors.success
+                        else -> RindeColors.wait
                     },
                 )
             }

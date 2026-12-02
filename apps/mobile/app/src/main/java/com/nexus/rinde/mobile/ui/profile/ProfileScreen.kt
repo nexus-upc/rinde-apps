@@ -4,12 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -17,9 +17,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.nexus.rinde.mobile.ui.common.RindeCard
 import com.nexus.rinde.mobile.ui.common.NoticeText
 import com.nexus.rinde.mobile.ui.common.formatIsoDate
 import com.nexus.rinde.mobile.ui.common.roleLabel
+import com.nexus.rinde.mobile.ui.theme.RindeColors
 
 @Composable
 fun ProfileScreen(
@@ -52,7 +54,7 @@ fun ProfileScreen(
 
     val profile = profileState.profile
     if (profile != null) {
-        OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        RindeCard(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -88,7 +90,7 @@ fun ProfileScreen(
             }
         }
 
-        OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        RindeCard(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -121,7 +123,7 @@ fun ProfileScreen(
             }
         }
     } else if (!profileState.loading && profileState.error.isBlank()) {
-        OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        RindeCard(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -140,7 +142,7 @@ fun ProfileScreen(
         }
     }
 
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+    RindeCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -159,7 +161,7 @@ fun ProfileScreen(
                         text = queueSummary.statusText,
                         style = MaterialTheme.typography.labelLarge,
                         color = if (queueSummary.pendingCount > 0) {
-                            MaterialTheme.colorScheme.primary
+                            RindeColors.wait
                         } else {
                             MaterialTheme.colorScheme.onSurface
                         },
@@ -199,7 +201,7 @@ fun ProfileScreen(
                 Button(
                     onClick = onSendNow,
                     enabled = queueSummary.canSendNow,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
                 ) {
                     Text(if (isSyncing) "Enviando..." else "Enviar ahora")
                 }
@@ -207,7 +209,7 @@ fun ProfileScreen(
         }
     }
 
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+    RindeCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),

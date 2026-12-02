@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,13 +15,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.nexus.rinde.mobile.data.local.IncidentQueuePayload
 import com.nexus.rinde.mobile.data.local.QueueItemEntity
@@ -31,6 +32,7 @@ import com.nexus.rinde.mobile.data.remote.VehicleSummary
 import com.nexus.rinde.mobile.data.repository.TripExpenseDisplayItem
 import com.nexus.rinde.mobile.data.repository.TripFinancialSummary
 import com.nexus.rinde.mobile.location.LocationShareStatus
+import com.nexus.rinde.mobile.ui.common.RindeCard
 import com.nexus.rinde.mobile.ui.common.NoticeText
 import com.nexus.rinde.mobile.ui.common.backendStatusLabel
 import com.nexus.rinde.mobile.ui.common.categoryLabel
@@ -41,6 +43,7 @@ import com.nexus.rinde.mobile.ui.common.localTime
 import com.nexus.rinde.mobile.ui.common.queueStatusLabel
 import com.nexus.rinde.mobile.ui.common.settlementStatusLabel
 import com.nexus.rinde.mobile.ui.common.vehicleStatusLabel
+import com.nexus.rinde.mobile.ui.theme.RindeColors
 
 @Composable
 fun TripDetailScreen(
@@ -91,18 +94,18 @@ fun TripDetailScreen(
                     Icon(
                         imageVector = Icons.Default.Place,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = RindeColors.band,
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
                         text = "Compartiendo tu ubicación con la oficina",
                         style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = RindeColors.band,
                     )
                 }
             }
         } else {
-            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+            RindeCard(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -123,7 +126,7 @@ fun TripDetailScreen(
         }
     }
 
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+    RindeCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -175,7 +178,7 @@ fun TripDetailScreen(
                 Text(
                     "Asignado con confirmación de mantenimiento vencido.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = RindeColors.wait,
                 )
             }
             if (trip.startedAt.isNotBlank()) {
@@ -191,7 +194,7 @@ fun TripDetailScreen(
         "ASSIGNED" -> Button(
             onClick = { onRequestStatusChange("start") },
             enabled = !busy,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
         ) {
             Text("Iniciar viaje")
         }
@@ -199,7 +202,7 @@ fun TripDetailScreen(
             Button(
                 onClick = onOpenExpenseForm,
                 enabled = !busy,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
             ) {
                 Text("Registrar gasto")
             }
@@ -229,7 +232,7 @@ fun TripDetailScreen(
             NoticeText(settlementError, error = false)
         }
         if (financialSummary != null) {
-            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+            RindeCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -307,7 +310,7 @@ fun TripDetailScreen(
         Text("No hay adelantos registrados para este viaje.", style = MaterialTheme.typography.bodyMedium)
     } else {
         advances.forEach { advance ->
-            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+            RindeCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -339,7 +342,7 @@ fun TripDetailScreen(
 
     if (trip.statusChanges.isNotEmpty()) {
         Text("Historial de estados", style = MaterialTheme.typography.titleLarge)
-        OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        RindeCard(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier.padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -369,7 +372,7 @@ fun TripDetailScreen(
             val payload = IncidentQueuePayload.fromJson(incident.payloadJson)
             val syncing = activeSyncKeys.contains(incident.idempotencyKey)
             val statusText = queueStatusLabel(incident.queueStatus, isOnline, syncing)
-            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+            RindeCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -385,11 +388,7 @@ fun TripDetailScreen(
                         Text(
                             statusText,
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (incident.queueStatus == QueueItemStatus.REJECTED) {
-                                MaterialTheme.colorScheme.error
-                            } else {
-                                MaterialTheme.colorScheme.primary
-                            },
+                            color = statusColor(incident.queueStatus, ""),
                         )
                     }
                     Text(payload.description, style = MaterialTheme.typography.bodyMedium)
@@ -426,7 +425,7 @@ fun TripDetailScreen(
                 else -> "Registrado"
             }
 
-            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+            RindeCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -442,11 +441,7 @@ fun TripDetailScreen(
                         Text(
                             statusText,
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (item.queueStatus == QueueItemStatus.REJECTED) {
-                                MaterialTheme.colorScheme.error
-                            } else {
-                                MaterialTheme.colorScheme.primary
-                            },
+                            color = statusColor(item.queueStatus, item.backendStatus),
                         )
                     }
                     Text(item.date, style = MaterialTheme.typography.bodySmall)
@@ -503,4 +498,13 @@ private fun FinancialRow(label: String, value: String) {
         Text(label, style = MaterialTheme.typography.bodyMedium)
         Text(value, style = MaterialTheme.typography.titleSmall)
     }
+}
+
+// Color del estado de un gasto o incidencia según su envío y su revisión.
+private fun statusColor(queueStatus: QueueItemStatus?, backendStatus: String): Color = when {
+    queueStatus == QueueItemStatus.REJECTED -> RindeColors.danger
+    queueStatus != null && queueStatus != QueueItemStatus.SYNCED -> RindeColors.wait
+    backendStatus == "OBSERVED" || backendStatus == "PENDING_SUPPORT" -> RindeColors.wait
+    backendStatus == "APPROVED" || queueStatus == QueueItemStatus.SYNCED -> RindeColors.success
+    else -> RindeColors.muted
 }

@@ -6,13 +6,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.nexus.rinde.mobile.data.remote.Trip
+import com.nexus.rinde.mobile.ui.common.RindeCard
 import com.nexus.rinde.mobile.ui.common.backendStatusLabel
+import com.nexus.rinde.mobile.ui.theme.RindeColors
 
 @Composable
 fun TripsListScreen(
@@ -29,7 +30,7 @@ fun TripsListScreen(
         Text(
             "Mostrando viajes guardados en el teléfono.",
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.primary,
+            color = RindeColors.muted,
         )
     }
     if (trips.isEmpty() && !busy) {
@@ -39,7 +40,7 @@ fun TripsListScreen(
         }
     }
     trips.forEach { trip ->
-        OutlinedCard(
+        RindeCard(
             onClick = { onOpenTrip(trip.id) },
             enabled = !busy,
             modifier = Modifier.fillMaxWidth(),
