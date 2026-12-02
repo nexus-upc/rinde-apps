@@ -1,9 +1,12 @@
 <section class="drivers" aria-labelledby="drivers-title">
-  <app-page-header
-    title="Conductores"
-    titleId="drivers-title"
-    [count]="store.state() === 'ready' ? store.countLabel() : ''"
-  >
+  <header class="drivers__head">
+    <div class="drivers__title">
+      <h1 id="drivers-title">Conductores</h1>
+      @if (store.state() === 'ready') {
+        <span>{{ store.countLabel() }}</span>
+      }
+    </div>
+
     @if (!store.creating()) {
       <button
         #createTrigger
@@ -15,7 +18,7 @@
         Registrar conductor
       </button>
     }
-  </app-page-header>
+  </header>
 
   @if (store.creating()) {
     <app-driver-form

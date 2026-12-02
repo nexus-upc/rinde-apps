@@ -35,6 +35,21 @@
 
 @media (max-width: 900px) {
   .vehicle-form__grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .vehicle-form {
+    padding: 16px;
+  }
+
+  .vehicle-form__actions {
+    flex-wrap: wrap;
+    justify-content: stretch;
+
+    button {
+      flex: 1 1 140px;
+    }
   }
 }

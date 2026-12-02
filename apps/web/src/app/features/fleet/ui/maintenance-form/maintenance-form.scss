@@ -39,6 +39,21 @@
 
 @media (max-width: 900px) {
   .maintenance-form__grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .maintenance-form {
+    padding: 16px;
+  }
+
+  .maintenance-form__actions {
+    flex-wrap: wrap;
+    justify-content: stretch;
+
+    button {
+      flex: 1 1 140px;
+    }
   }
 }
