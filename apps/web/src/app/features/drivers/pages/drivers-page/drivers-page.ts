@@ -10,7 +10,6 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { PageHeader } from '@shared/ui/page-header/page-header';
 import { StatePanel } from '@shared/ui/state-panel/state-panel';
 import { UiButton } from '@shared/ui/ui-button/ui-button';
 import { DriversStore } from '../../state/drivers.store';
@@ -22,7 +21,7 @@ import { DriverList } from '../../ui/driver-list/driver-list';
 @Component({
   selector: 'app-drivers-page',
   providers: [DriversStore],
-  imports: [PageHeader, StatePanel, UiButton, DriverForm, DriverList, DriverDetailModal],
+  imports: [StatePanel, UiButton, DriverForm, DriverList, DriverDetailModal],
   templateUrl: './drivers-page.html',
   styleUrl: './drivers-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

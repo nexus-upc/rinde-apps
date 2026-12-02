@@ -1,3 +1,8 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
 // Filas de la flota del lienzo: placa y modelo a la izquierda, estado a la derecha.
 // La fila elegida lleva el borde interior negro, igual que en Gastos y Liquidaciones.
 .vehicle-list {
@@ -17,7 +22,7 @@
   transition: background-color var(--arc-dur-fast) var(--arc-ease-out);
 
   &:hover {
-    background: #ecebea;
+    background: var(--arc-surface-hover);
   }
 
   &.is-selected {
@@ -118,13 +123,23 @@
   }
 
   .skeleton--text {
-    width: 180px;
+    width: min(180px, 100%);
     height: 16px;
   }
 
   .skeleton--pill {
     width: 80px;
     height: 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .vehicle-row__button {
+    padding: 12px 14px;
+  }
+
+  .vehicle-row__model {
+    white-space: normal;
   }
 }
 

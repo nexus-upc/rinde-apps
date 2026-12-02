@@ -1,3 +1,8 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
 // Conductores del lienzo: encabezado de columnas y filas grises de 16 px de radio.
 $cols: minmax(0, 1.3fr) minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 1fr) auto;
 
@@ -142,7 +147,7 @@ $cols: minmax(0, 1.3fr) minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 1fr) auto;
   }
 
   .skeleton--text {
-    width: 220px;
+    width: min(220px, 100%);
     height: 20px;
   }
 
@@ -177,6 +182,8 @@ $cols: minmax(0, 1.3fr) minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 1fr) auto;
   .driver-row__status,
   .driver-row__account {
     grid-column: 1 / -2;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .driver-row__action {
