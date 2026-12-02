@@ -7,15 +7,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -30,6 +31,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import com.nexus.rinde.mobile.data.local.InputRules
+import com.nexus.rinde.mobile.ui.common.RindeCard
 import com.nexus.rinde.mobile.ui.common.INCIDENT_TYPES
 import com.nexus.rinde.mobile.ui.common.NoticeText
 import com.nexus.rinde.mobile.ui.common.formatSizeKb
@@ -109,6 +111,7 @@ fun IncidentFormScreen(
     }
 
     OutlinedTextField(
+        shape = RoundedCornerShape(12.dp),
         value = state.description,
         onValueChange = onDescriptionChange,
         label = { Text("Descripción de la incidencia") },
@@ -135,7 +138,7 @@ fun IncidentFormScreen(
     )
 
     Text("Foto de evidencia (opcional)", style = MaterialTheme.typography.labelLarge)
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+    RindeCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -226,7 +229,7 @@ fun IncidentFormScreen(
             !state.compressingPhoto &&
             state.description.isNotBlank() &&
             !state.exceedsMaxLength,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
     ) {
         Text(if (state.isEditing) "Guardar y reintentar" else "Guardar incidencia")
     }

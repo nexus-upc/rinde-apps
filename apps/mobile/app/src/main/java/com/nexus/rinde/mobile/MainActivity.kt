@@ -42,12 +42,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -59,6 +59,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -74,7 +75,9 @@ import com.nexus.rinde.mobile.location.LocationPermissionFlow
 import com.nexus.rinde.mobile.push.TripNotificationHelper
 import com.nexus.rinde.mobile.ui.auth.AuthViewModel
 import com.nexus.rinde.mobile.ui.auth.SignInScreen
+import com.nexus.rinde.mobile.ui.common.DockItem
 import com.nexus.rinde.mobile.ui.common.NoticeText
+import com.nexus.rinde.mobile.ui.common.RindeDock
 import com.nexus.rinde.mobile.ui.expense.ExpenseFormScreen
 import com.nexus.rinde.mobile.ui.expense.ExpenseFormViewModel
 import com.nexus.rinde.mobile.ui.incident.IncidentFormScreen
@@ -425,7 +428,8 @@ private fun RindeAppRoot() {
             TopAppBar(
                 title = {
                     Text(
-                        when {
+                        style = MaterialTheme.typography.titleLarge,
+                        text = when {
                             !authState.signedIn -> "Rinde"
                             activeTab == MobileTab.EXPENSE ->
                                 if (formState.isEditing) "Corregir gasto" else "Registrar gasto"
@@ -437,6 +441,10 @@ private fun RindeAppRoot() {
                         },
                     )
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.White,
+                    scrolledContainerColor = Color.White,
+                ),
                 navigationIcon = {
                     if (canNavigateBack) {
                         IconButton(
@@ -482,40 +490,49 @@ private fun RindeAppRoot() {
                     "Cola"
                 }
 
-                NavigationBar {
-                    NavigationBarItem(
-                        selected = activeTab == MobileTab.TRIPS,
-                        onClick = { activeTab = MobileTab.TRIPS },
-                        icon = { Icon(Icons.Default.Place, tripTabLabel) },
-                        label = { Text(tripTabLabel) },
+                val dockItems = buildList {
+                    add(
+                        DockItem(
+                            label = tripTabLabel,
+                            icon = Icons.Default.Place,
+                            selected = activeTab == MobileTab.TRIPS,
+                            onClick = { activeTab = MobileTab.TRIPS },
+                        ),
                     )
                     if (expenseTabVisible) {
-                        NavigationBarItem(
-                            selected = activeTab == MobileTab.EXPENSE,
-                            onClick = {
-                                val trip = tripsState.selectedTrip
-                                if (trip != null && !formState.isEditing) {
-                                    formModel.prepareNew(trip)
-                                }
-                                activeTab = MobileTab.EXPENSE
-                            },
-                            icon = { Icon(Icons.Default.Add, "Gasto") },
-                            label = { Text("Gasto") },
+                        add(
+                            DockItem(
+                                label = "Gasto",
+                                icon = Icons.Default.Add,
+                                selected = activeTab == MobileTab.EXPENSE,
+                                onClick = {
+                                    val trip = tripsState.selectedTrip
+                                    if (trip != null && !formState.isEditing) {
+                                        formModel.prepareNew(trip)
+                                    }
+                                    activeTab = MobileTab.EXPENSE
+                                },
+                            ),
                         )
                     }
-                    NavigationBarItem(
-                        selected = activeTab == MobileTab.QUEUE,
-                        onClick = { activeTab = MobileTab.QUEUE },
-                        icon = { Icon(Icons.AutoMirrored.Filled.List, queueTabLabel) },
-                        label = { Text(queueTabLabel) },
+                    add(
+                        DockItem(
+                            label = queueTabLabel,
+                            icon = Icons.AutoMirrored.Filled.List,
+                            selected = activeTab == MobileTab.QUEUE,
+                            onClick = { activeTab = MobileTab.QUEUE },
+                        ),
                     )
-                    NavigationBarItem(
-                        selected = activeTab == MobileTab.PROFILE,
-                        onClick = { activeTab = MobileTab.PROFILE },
-                        icon = { Icon(Icons.Default.Person, "Perfil") },
-                        label = { Text("Perfil") },
+                    add(
+                        DockItem(
+                            label = "Perfil",
+                            icon = Icons.Default.Person,
+                            selected = activeTab == MobileTab.PROFILE,
+                            onClick = { activeTab = MobileTab.PROFILE },
+                        ),
                     )
                 }
+                RindeDock(items = dockItems)
             }
         },
     ) { insets ->
@@ -525,8 +542,8 @@ private fun RindeAppRoot() {
                 .padding(insets)
                 .imePadding()
                 .verticalScroll(scroll)
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (authState.restoring ||
                 authState.busy ||

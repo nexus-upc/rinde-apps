@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -46,6 +47,7 @@ fun SignInScreen(
     Text("Tu viaje, a mano.", style = MaterialTheme.typography.headlineLarge)
     Text("Ingresa con la cuenta de conductor que te asignó tu empresa.")
     OutlinedTextField(
+        shape = RoundedCornerShape(12.dp),
         value = email,
         onValueChange = { email = it },
         label = { Text("Correo electrónico") },
@@ -55,6 +57,7 @@ fun SignInScreen(
         modifier = Modifier.fillMaxWidth(),
     )
     OutlinedTextField(
+        shape = RoundedCornerShape(12.dp),
         value = password,
         onValueChange = { password = it },
         label = { Text("Contraseña") },
@@ -78,6 +81,7 @@ fun SignInScreen(
     }
     if (connectionOpen) {
         OutlinedTextField(
+            shape = RoundedCornerShape(12.dp),
             value = server,
             onValueChange = { server = it },
             label = { Text("Servidor de Rinde") },
