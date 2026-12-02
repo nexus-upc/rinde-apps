@@ -107,7 +107,11 @@ export class TruckMap {
       return;
     }
     try {
-      const maplibre = await import('maplibre-gl');
+      // MapLibre se publica como UMD: en producción llega en default y en desarrollo como módulo.
+      const loaded = (await import('maplibre-gl')) as typeof import('maplibre-gl') & {
+        default?: typeof import('maplibre-gl');
+      };
+      const maplibre = loaded.default?.Map ? loaded.default : loaded;
       this.map = new maplibre.Map({
         container: this.host().nativeElement,
         style: STYLE_URL,
