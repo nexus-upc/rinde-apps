@@ -29,6 +29,8 @@ export interface MapRoute {
   readonly to: readonly [number, number];
   readonly origin?: string;
   readonly destination?: string;
+  /** Viaje al que pertenece; con camión en el mapa, la ruta empieza en su posición. */
+  readonly tripId?: string;
 }
 
 /** Estilo claro y gratuito de OpenFreeMap, sin clave. */
@@ -93,9 +95,10 @@ export class TruckMap {
       const trucks = this.trucks();
       const selected = this.selected();
       const route = this.route();
-      const routes = route ? [route] : this.routes();
+      // En el panel solo se traza la ruta del camión elegido.
+      const routes = route ? [route] : this.routes().filter((item) => item.tripId === selected);
       if (!this.ready()) return;
-      void this.drawRoutes(routes);
+      void this.drawRoutes(routes, trucks);
       this.draw(trucks, selected);
     });
   }
@@ -141,7 +144,10 @@ export class TruckMap {
   private routeDraw = 0;
 
   /** Traza cada ruta por carretera (o en línea recta si no está guardada) y marca sus extremos. */
-  private async drawRoutes(routes: readonly MapRoute[]): Promise<void> {
+  private async drawRoutes(
+    routes: readonly MapRoute[],
+    trucks: readonly MapTruck[],
+  ): Promise<void> {
     const map = this.map;
     if (!map || !this.markerFactory) return;
     const draw = ++this.routeDraw;
@@ -155,14 +161,25 @@ export class TruckMap {
     if (draw !== this.routeDraw || !this.map) return;
     this.routeMarkers.forEach((marker) => marker.remove());
     this.routeMarkers = [];
-    const features = routes.map((route, index) => ({
-      type: 'Feature' as const,
-      properties: { road: paths[index] !== null },
-      geometry: {
-        type: 'LineString' as const,
-        coordinates: (paths[index] ?? [route.from, route.to]).map((point) => [point[0], point[1]]),
-      },
-    }));
+    const positions = routes.map((route) => {
+      const truck = trucks.find((item) => item.tripId === route.tripId);
+      return truck ? ([truck.longitude, truck.latitude] as const) : null;
+    });
+    const features = routes.map((route, index) => {
+      const full = paths[index] ?? [route.from, route.to];
+      const position = positions[index];
+      return {
+        type: 'Feature' as const,
+        properties: { road: paths[index] !== null },
+        geometry: {
+          type: 'LineString' as const,
+          coordinates: (position ? remainingPath(full, position) : full).map((point) => [
+            point[0],
+            point[1],
+          ]),
+        },
+      };
+    });
     const data = { type: 'FeatureCollection' as const, features };
     const source = map.getSource('routes') as GeoJSONSource | undefined;
     if (source) {
@@ -194,10 +211,11 @@ export class TruckMap {
       });
     }
     const ends = new Map<string, { point: readonly [number, number]; end: boolean }>();
-    for (const route of routes) {
-      ends.set(route.from.join(','), { point: route.from, end: false });
+    routes.forEach((route, index) => {
+      // Con el camión en camino, el origen ya quedó atrás y solo se marca el destino.
+      if (!positions[index]) ends.set(route.from.join(','), { point: route.from, end: false });
       ends.set(route.to.join(','), { point: route.to, end: true });
-    }
+    });
     this.routeMarkers = [...ends.values()].map(({ point, end }) => {
       const element = document.createElement('span');
       element.className = end ? 'route-pin is-end' : 'route-pin';
@@ -256,4 +274,29 @@ export class TruckMap {
       }
     }
   }
+}
+
+/** Tramo que falta: desde la proyección del camión sobre la ruta hasta el destino. */
+export function remainingPath(path: RoadPath, position: readonly [number, number]): RoadPath {
+  if (path.length < 2) return path;
+  const scale = Math.cos((position[1] * Math.PI) / 180);
+  let best = { distance: Infinity, segment: 0, point: path[0]! };
+  for (let index = 0; index < path.length - 1; index++) {
+    const a = path[index]!;
+    const b = path[index + 1]!;
+    const dx = (b[0] - a[0]) * scale;
+    const dy = b[1] - a[1];
+    const length = dx * dx + dy * dy;
+    const t =
+      length === 0
+        ? 0
+        : Math.min(
+            1,
+            Math.max(0, ((position[0] - a[0]) * scale * dx + (position[1] - a[1]) * dy) / length),
+          );
+    const point = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t] as const;
+    const distance = ((point[0] - position[0]) * scale) ** 2 + (point[1] - position[1]) ** 2;
+    if (distance < best.distance) best = { distance, segment: index, point };
+  }
+  return [best.point, ...path.slice(best.segment + 1)];
 }

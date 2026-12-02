@@ -81,7 +81,9 @@ export class HomePage {
     this.store.inRoute().flatMap((trip) => {
       const from = cityCoordinates(trip.origin);
       const to = cityCoordinates(trip.destination);
-      return from && to ? [{ from, to, origin: trip.origin, destination: trip.destination }] : [];
+      return from && to
+        ? [{ from, to, origin: trip.origin, destination: trip.destination, tripId: trip.id }]
+        : [];
     }),
   );
 
