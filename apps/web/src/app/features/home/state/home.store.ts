@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { problemMessage } from '@core/http/problem-message';
-import { EMPTY, catchError, forkJoin, of, switchMap } from 'rxjs';
+import { EMPTY, catchError, filter, forkJoin, interval, of, switchMap } from 'rxjs';
 import { HomeApi } from '../data-access/home-api';
 import {
   DashboardMetrics,
@@ -16,6 +16,8 @@ import {
 const DAY_LABELS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 const PENDING = new Set(['SCHEDULED', 'ASSIGNED']);
 const DONE = new Set(['FINISHED', 'SETTLED']);
+/** Cada cuánto se vuelve a pedir la posición de los camiones en ruta. */
+export const LOCATION_REFRESH_MS = 10_000;
 
 /** Fecha local en AAAA-MM-DD, el mismo formato de departureDate. */
 export function isoDay(date: Date): string {
@@ -169,6 +171,16 @@ export class HomeStore {
         this.metricsData.set(data);
         this.metricsLoadState.set('ready');
       });
+
+    // El mapa sigue al camión sin recargar la página; se pausa con la pestaña oculta.
+    interval(LOCATION_REFRESH_MS)
+      .pipe(
+        filter(() => typeof document === 'undefined' || !document.hidden),
+        filter(() => this.loadState() === 'ready'),
+        switchMap(() => this.api.latestLocations().pipe(catchError(() => EMPTY))),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((locations) => this.locationsState.set(locations));
   }
 
   setPeriod(from: string, to: string): void {
