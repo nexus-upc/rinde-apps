@@ -1,5 +1,6 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter, interval } from 'rxjs';
 import { ToastService } from '@core/feedback/toast.service';
 import { problemMessage } from '@core/http/problem-message';
 import { TripApi } from '../data-access/trip-api';
@@ -74,6 +75,17 @@ export class TripDetailStore {
   readonly primaryAction = computed<'expenses' | 'settlement'>(() =>
     (this.summaryState()?.pendingReviewCount ?? 0) > 0 ? 'expenses' : 'settlement',
   );
+
+  constructor() {
+    // Con el viaje en ruta, la posición del camión se actualiza sola mientras la ficha está abierta.
+    interval(10_000)
+      .pipe(
+        filter(() => typeof document === 'undefined' || !document.hidden),
+        filter(() => this.summaryState()?.status === 'IN_ROUTE'),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => this.loadLocation(this.tripIdState()));
+  }
 
   load(tripId: string): void {
     // Al recargar el mismo viaje se conserva lo que se ve; solo la primera carga muestra la espera.
